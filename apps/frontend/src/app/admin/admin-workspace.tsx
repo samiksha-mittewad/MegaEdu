@@ -3,9 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowUpRight, BarChart3, CalendarDays, Download, FileCheck2, LayoutGrid, RefreshCw, Search, ShieldCheck, Users, MessageSquare, UserCheck, Globe } from "lucide-react";
+import { Brand, MobileNavigation } from "../ui/navigation";
 import { Logout } from "../portal-logout";
-import "./admin-workspace.css";
-import "./admin-home.css";
 import { AdminStudentRecords } from "../student-records";
 import { SiteEditor } from "./site-editor";
 
@@ -32,19 +31,27 @@ export function AdminWorkspace({ name, email, metrics, enquiries }: { name: stri
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  const navigation = <>
+    <Link href="/admin/dashboard" aria-current="page"><LayoutGrid size={18} aria-hidden="true"/> Overview</Link>
+    <a href="#admin-students"><Users size={18} aria-hidden="true"/> Students</a>
+    <a href="#admin-summary"><BarChart3 size={18} aria-hidden="true"/> Summary</a>
+    <a href="#admin-enquiries"><MessageSquare size={18} aria-hidden="true"/> Enquiries</a>
+    <a href="#admin-site"><Globe size={18} aria-hidden="true"/> Website content</a>
+  </>;
   return <div className="admin-shell">
+    <a className="skip-link" href="#admin-content">Skip to workspace</a>
     <aside className="admin-rail">
-      <Link className="admin-brand" href="/"><span>M</span><div>MEGA’S<small>EDUCATION</small></div></Link>
-      <div className="admin-portal-label"><ShieldCheck size={15}/> Administration</div>
-      <nav aria-label="Administration"><Link href="/admin/dashboard" aria-current="page"><LayoutGrid size={18}/> Overview</Link><a href="#admin-students"><Users size={18}/> Students</a><a href="#admin-summary"><BarChart3 size={18}/> Summary</a><a href="#admin-enquiries"><MessageSquare size={18}/> Enquiries</a><a href="#admin-account"><ShieldCheck size={18}/> My account</a></nav>
-      <div className="admin-rail-bottom"><Link href="/"><Globe size={18}/> View public website <ArrowUpRight size={14}/></Link><Logout staff/></div>
+      <Brand/>
+      <nav aria-label="Administration">{navigation}</nav>
+      <div className="admin-rail-bottom"><Link href="/">Public website <ArrowUpRight size={14} aria-hidden="true"/></Link><Logout staff/></div>
     </aside>
-    <main className="admin-main">
-      <header className="admin-top"><span>Administration <span aria-hidden="true">/</span> <b>Overview</b></span><a className="admin-avatar" href="#admin-account" aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
+    <main className="admin-main" id="admin-content" tabIndex={-1}>
+      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation><span>Administration <span aria-hidden="true">/</span> <b>Overview</b></span></div><a className="admin-avatar" href="#admin-account" aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
       <div className="admin-content">
-        <section className="admin-hero"><div><p className="admin-eyebrow">MEGA’S EDUCATION · OPERATIONS</p><h1>Clear oversight.<br/><em>Better student support.</em></h1><p>Welcome, {name || "Administrator"}. Review student registrations, enquiries and counselling activity.</p><div className="admin-actions"><button className="admin-primary" disabled={pending} onClick={() => startTransition(() => router.refresh())}><RefreshCw size={16} className={pending ? "admin-refreshing" : ""}/>{pending ? "Refreshing…" : "Refresh overview"}</button><button className="admin-secondary" onClick={exportSummary}><Download size={16}/> Export summary</button></div><span role="status" className="admin-refresh-status">{pending ? "Updating dashboard figures…" : ""}</span></div><div className="admin-hero-art" aria-hidden="true"><div className="admin-orbit"/><div className="admin-art-card"><span><ShieldCheck size={30}/></span><div><b>Administration workspace</b><small>Student and counselling operations</small></div></div></div></section>
-        <AdminStudentRecords/>
-        <SiteEditor/>
+        <section className="admin-hero">
+          <div><h1>Operations overview</h1><p>Welcome, {name || "Administrator"}. Review student registrations, enquiries and counselling activity.</p></div>
+          <div><div className="admin-actions"><button className="button button-outline" disabled={pending} onClick={() => startTransition(() => router.refresh())}><RefreshCw size={16} aria-hidden="true"/>{pending ? "Refreshing…" : "Refresh overview"}</button><button className="button button-outline" onClick={exportSummary}><Download size={16} aria-hidden="true"/> Export summary</button></div><span role="status" className="sr-only">{pending ? "Updating dashboard figures…" : ""}</span></div>
+        </section>
         <section id="admin-summary" className="admin-summary" aria-labelledby="summary-title">
           <div className="admin-section-title"><div><h2 id="summary-title">Operational summary</h2><p>Current totals across your platform.</p></div><label className="admin-search"><Search size={17}/><input aria-label="Search metrics" placeholder="Search metrics…" value={query} onChange={event => setQuery(event.target.value)}/></label></div>
           <div className="admin-filters" aria-label="Metric filters">{[["all", "All metrics"], ["attention", "Follow-up queues"]].map(([value, label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>
@@ -56,8 +63,10 @@ export function AdminWorkspace({ name, email, metrics, enquiries }: { name: stri
         </section>
         <section id="admin-enquiries" className="admin-leads">
           <div className="admin-section-title"><div><h2>Recent enquiries</h2><p>Search the latest 50 counselling requests.</p></div><div className="admin-lead-controls"><label className="admin-search"><Search size={17}/><input aria-label="Search enquiries" placeholder="Name or exam…" value={leadSearch} onChange={event => setLeadSearch(event.target.value)}/></label><select aria-label="Filter enquiry status" value={leadStatus} onChange={event => setLeadStatus(event.target.value)}><option value="">All statuses</option>{Array.from(new Set(enquiries.map(lead => lead.status))).sort().map(status => <option key={status}>{status}</option>)}</select></div></div>
-          <div className="admin-table-wrap"><table><caption className="sr-only">Recent counselling enquiries</caption><thead><tr><th scope="col">Student</th><th scope="col">Entrance exam</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead><tbody>{matchingLeads.map(lead => <tr key={lead.id}><td>{lead.name}</td><td>{lead.exam?.replaceAll("_", "-") ?? "Not specified"}</td><td><span className="admin-status">{lead.status.replaceAll("_", " ")}</span></td><td>{new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(lead.createdAt))}</td></tr>)}</tbody></table>{!matchingLeads.length && <p className="admin-empty">{enquiries.length ? "No enquiries match your filters." : "New counselling requests will appear here."}</p>}</div>
+          <div className="admin-table-wrap" tabIndex={0} role="region" aria-label="Recent enquiries table"><table><caption className="sr-only">Recent counselling enquiries</caption><thead><tr><th scope="col">Student</th><th scope="col">Entrance exam</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead><tbody>{matchingLeads.map(lead => <tr key={lead.id}><td>{lead.name}</td><td>{lead.exam?.replaceAll("_", "-") ?? "Not specified"}</td><td><span className="admin-status">{lead.status.replaceAll("_", " ")}</span></td><td>{new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(lead.createdAt))}</td></tr>)}</tbody></table>{!matchingLeads.length && <p className="admin-empty">{enquiries.length ? "No enquiries match your filters." : "New counselling requests will appear here."}</p>}</div>
         </section>
+        <AdminStudentRecords/>
+        <SiteEditor/>
         <section id="admin-account" className="admin-account"><span className="admin-metric-icon"><ShieldCheck size={22}/></span><div><h2>Signed-in account</h2><p>{name}</p><p>{email}</p></div><Link href="/admin/forgot-password">Reset password <ArrowUpRight size={16}/></Link></section>
       </div>
     </main>

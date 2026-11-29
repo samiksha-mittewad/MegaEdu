@@ -1,6 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ShieldCheck, LayoutDashboard } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
+import Link from "next/link";
+import { Brand, MobileNavigation } from "./ui/navigation";
+import { AssignedStudents } from "./ui/assigned-students";
 import { Logout } from "./portal-logout";
 import { StudentWorkspace } from "./student/student-workspace";
 import { AdminWorkspace } from "./admin/admin-workspace";
@@ -33,19 +36,13 @@ export async function PortalDashboard({ portal, profile = false, results = false
     results={results ? <StudentResults/> : undefined}
   />;
   if (portal === "admin") return <AdminWorkspace name={data.name} email={data.email} metrics={data.metrics} enquiries={data.enquiries}/>;
-  const name = "Counsellor workspace";
-  return <main className={"portal-workspace " + portal + "-workspace"}>
-    <aside className="portal-sidebar"><strong className="portal-brand"><ShieldCheck size={22}/> {name}</strong><nav aria-label={name}>
-      <a href={`/${portal}/dashboard`} className="portal-brand"><LayoutDashboard size={17}/> Dashboard</a>
-      <Logout staff/>
-    </nav></aside>
-    <section className="portal-main">
-      <p>{name}</p><h1>{name} dashboard</h1>
-      <section className="mt-6"><h2 className="text-xl font-bold">Assigned students</h2>
-        {data.assigned.length ? <div className="portal-metrics">{data.assigned.map(({ id, student }) =>
-          <article key={id}><b>{student.firstName} {student.lastName}</b><p>Profile {student.profileCompletion}% complete</p></article>
-        )}</div> : <p className="mt-2">You have no active student assignments.</p>}
-      </section>
-    </section>
-  </main>;
+  const navigation = <><Link href="/counsellor/dashboard" aria-current="page"><LayoutDashboard size={18} aria-hidden="true"/> Overview</Link><Link href="/">Public website</Link><Logout staff/></>;
+  return <div className="counsellor-shell">
+    <a className="skip-link" href="#counsellor-content">Skip to workspace</a>
+    <aside className="counsellor-rail"><Brand/><nav aria-label="Counsellor navigation">{navigation}</nav></aside>
+    <main className="counsellor-main" id="counsellor-content" tabIndex={-1}>
+      <header className="counsellor-top"><div className="flex items-center gap-3"><MobileNavigation title="Counsellor menu"><nav className="drawer-links" aria-label="Counsellor navigation">{navigation}</nav></MobileNavigation><b>Counsellor workspace</b></div></header>
+      <div className="counsellor-content"><h1>Counsellor overview</h1><p>Welcome, {data.name}. Review the students currently assigned to you.</p><div className="mt-5"><AssignedStudents assignments={data.assigned}/></div></div>
+    </main>
+  </div>;
 }

@@ -6,6 +6,7 @@ export type Mode = "login" | "register" | "forgot" | "reset";
 export function PortalForm({ staff, mode, token }: { staff: boolean; mode: Mode; token?: string }) {
   const [show, setShow] = useState(false);
   const [otp, setOtp] = useState(false);
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -13,9 +14,9 @@ export function PortalForm({ staff, mode, token }: { staff: boolean; mode: Mode;
   const api = "/api/auth/" + (staff ? "staff" : "student");
   async function post(path: string, body: object) {
     const response = await fetch(api + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.message || "This request couldn’t be completed.");
-    return result;
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(result?.message || "This request couldn’t be completed.");
+    return result ?? {};
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,7 +62,7 @@ export function PortalForm({ staff, mode, token }: { staff: boolean; mode: Mode;
   }
   const action = otp ? "Verify and sign in" : mode === "login" ? (staff ? "Secure sign in" : "Sign in") : mode === "register" ? "Create account" : mode === "forgot" ? "Send reset link" : "Reset password";
   return <form className="portal-form" onSubmit={submit}>
-    {otp ? <label>Email verification code<input name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required/></label> : <>
+    {otp ? <label>Email verification code<input autoFocus className="otp-field" name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" value={code} onChange={event => setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))} aria-describedby="otp-hint" required/><span className="field-hint" id="otp-hint">Enter or paste the six-digit code sent to your staff email.</span></label> : <>
       {mode === "register" && <label>Full name<input name="name" autoComplete="name" required maxLength={100}/></label>}
       {mode !== "reset" && <label>{staff ? "Official staff email" : "Email address"}<input name="email" type="email" autoComplete="email" required/></label>}
       {mode === "register" && <label>Mobile number<input name="mobile" type="tel" autoComplete="tel" required/></label>}
@@ -77,7 +78,7 @@ export function PortalForm({ staff, mode, token }: { staff: boolean; mode: Mode;
       catch { setSuccess(false); setMessage("Couldn’t resend the code. Try again shortly."); }
       finally { setBusy(false); }
     }}>Resend code</button>}
-    {message && <p className={success ? "portal-success" : "portal-error"} role={success ? "status" : "alert"}>{message}</p>}
+    {message && <p className={success ? "portal-success" : "portal-error"} data-tone={success ? "success" : "error"} role={success ? "status" : "alert"}>{message}</p>}
     {mode === "register" && success && process.env.NODE_ENV === "development" &&
       <a className="textButton" href="http://localhost:8025/" target="_blank" rel="noreferrer">Open local email inbox ↗</a>}
   </form>;

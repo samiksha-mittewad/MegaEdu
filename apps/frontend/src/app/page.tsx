@@ -1,46 +1,120 @@
+import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarCheck, Compass, FileCheck2, GraduationCap, MapPin, Stethoscope } from "lucide-react";
+import { Suspense } from "react";
+import { Skeleton } from "./ui/states";
 import { Enquiry, Results } from "./homepage-features";
-import { ArrowRight, BookOpen, Building2, CalendarCheck, CheckCircle2, ChevronRight, Compass, FileCheck2, GraduationCap, HeartPulse, MapPin, Menu, MessageCircleQuestion, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
+import { getPublicSite, PublicContact, PublicDirectory } from "./public-site";
+import { Brand, PublicNavigation } from "./ui/navigation";
+import { HeroEntrance, Reveal } from "./ui/motion";
 
 const services = [
-  {icon:Compass,title:"Career clarity",text:"A structured conversation around interests, entrance results and realistic pathways.",tone:"blue"},
-  {icon:Building2,title:"College shortlisting",text:"Compare recognised colleges by course, location, eligibility and your budget.",tone:"gold"},
-  {icon:FileCheck2,title:"Document readiness",text:"Know what is required, track each document and resolve gaps before deadlines.",tone:"green"},
-  {icon:CalendarCheck,title:"Round-by-round support",text:"Stay organised through choice filling, counselling rounds and seat allotment.",tone:"red"},
+  { icon: Compass, title: "Find your direction", text: "Talk through your interests, entrance results and the pathways that fit your goals." },
+  { icon: Building2, title: "Build a college shortlist", text: "Compare recognised colleges by course, location, eligibility and budget." },
+  { icon: FileCheck2, title: "Get your documents ready", text: "Understand what to prepare and resolve gaps before key deadlines." },
+  { icon: CalendarCheck, title: "Prepare for counselling rounds", text: "Get organised for choice filling, counselling rounds and seat allotment." },
 ];
-const steps = ["Tell us your goals","Meet your counsellor","Build your admission plan","Move forward with confidence"];
+const process = [
+  ["Tell us your goals", "Share your academic profile, preferences and what matters to your family."],
+  ["Speak with a counsellor", "Discuss your options and bring any questions you want to resolve."],
+  ["Put together a plan", "Work towards a shortlist, document checklist and clear next actions."],
+  ["Prepare for the next step", "Keep track of recommendations and admission milestones."],
+];
 const faqs = [
-  ["Can I register before my entrance result?","Yes. Your profile can be started early and updated later when scores, ranks or percentiles become available."],
-  ["Do you guarantee admission?","No ethical counsellor can guarantee a seat. We provide structured guidance based on verified information and your individual preferences."],
-  ["Which streams do you support?","The platform is designed for medical, healthcare and engineering pathways, including NEET, JEE and MHT-CET counselling."],
+  ["Can I register before my entrance result?", "Yes. Start your profile early and update it when your scores, ranks or percentiles are available."],
+  ["Do you guarantee admission?", "Admission depends on eligibility, seat availability and official counselling decisions. We help you assess your options and prepare."],
+  ["Which streams do you support?", "Medical, healthcare and engineering pathways, including NEET, JEE and MHT-CET counselling."],
 ];
-import { getPublicSite, PublicContact, PublicDirectory } from "./public-site";
 
-export default async function Home(){
-  const site = await getPublicSite();
-  return <main id="top">
-  <div className="announcement"><span>Admissions guidance for 2026–27</span><a href="#contact">Book a counselling call <ArrowRight size={14}/></a></div>
-  <header className="nav"><a className="brand" href="#top"><span className="brandmark">M</span><span>MEGA&apos;S <small>EDUCATION</small></span></a><nav><a href="#services">Services</a><a href="#pathways">Courses</a><a href="#process">How it works</a><a href="#community">Community</a><a href="#about">About</a></nav><div className="navActions"><a href="/login" className="textButton">Student Login</a><a className="button small" href="#contact">Book counselling</a><details className="menu"><summary aria-label="Open navigation"><Menu/></summary><a href="#services" className="textButton">Services</a> <a href="#results">Results</a> <a href="#contact">Book counselling</a></details></div></header>
-  <section className="hero"><div className="heroGlow"></div><div className="heroCopy"><div className="eyebrow"><Sparkles size={15}/> Personal guidance. Clear decisions.</div><h1>The right guidance.<br/><em>The right college.</em></h1><p>Personalised medical and engineering admission counselling for NEET, JEE and MHT-CET aspirants.</p><div className="actions"><a className="button" href="#contact">Book counselling <ArrowRight size={18}/></a><a className="textButton" href="#services">Explore services <ChevronRight size={17}/></a></div><div className="trust"><span><ShieldCheck/>Private student records</span><span><CheckCircle2/>Transparent guidance</span></div></div>
-  <div className="heroVisual" aria-label="Admission planning illustration"><div className="orbit orbit1"></div><div className="orbit orbit2"></div><div className="studentCard"><div className="portrait"><GraduationCap/></div><div><b>Your admission plan</b><span>Built around you</span></div><CheckCircle2 className="check"/></div><div className="pathCard"><span className="pathIcon"><MapPin/></span><div><small>NEXT MILESTONE</small><b>College shortlist</b><div className="progress"><i></i></div></div></div><div className="floatBadge badge1"><HeartPulse/> Medical</div><div className="floatBadge badge2"><Building2/> Engineering</div></div></section>
-  <section className="proof"><p>Guidance built for the decisions that matter</p><div><span><ShieldCheck/>Student-first advice</span><span><MapPin/>Based in Akola, Maharashtra</span><span><BookOpen/>Medical & engineering pathways</span></div></section>
-  <section id="pathways" className="section"><div className="sectionHead"><div><span className="kicker">CHOOSE YOUR PATH</span><h2>Two ambitions. One trusted<br/>counselling partner.</h2></div><p>Get guidance shaped around your exam, preferred course, location, eligibility and budget—not a generic checklist.</p></div><div className="pathways"><article className="pathway medical"><div className="pathwayIcon"><Stethoscope/></div><span>MEDICAL & HEALTHCARE</span><h3>From NEET result to the right healthcare programme.</h3><p>Explore MBBS, BDS, BAMS, BHMS, BPTH, Pharmacy, Nursing and postgraduate pathways.</p><a href="#contact">Explore medical counselling <ArrowRight/></a><div className="courseChips"><i>MBBS</i><i>BDS</i><i>BAMS</i><i>BHMS</i></div></article><article className="pathway engineering"><div className="pathwayIcon"><Building2/></div><span>ENGINEERING</span><h3>Turn your rank into a smarter college and branch decision.</h3><p>Plan for B.E. and B.Tech across CS, IT, AI & Data Science, Mechanical, Civil and more.</p><a href="#contact">Explore engineering counselling <ArrowRight/></a><div className="courseChips"><i>CSE</i><i>AI & DS</i><i>IT</i><i>CORE</i></div></article></div></section>
-  <section id="services" className="section ivory"><div className="centerHead"><span className="kicker">MORE THAN A COUNSELLING CALL</span><h2>A clear plan for every admission decision.</h2><p>Practical support from the first question to the final admission step.</p></div><div className="serviceGrid">{services.map(({icon:Icon,title,text,tone},i)=><article className={`service ${tone} ${i===0?"featured":""}`} key={title}><Icon/><span>0{i+1}</span><h3>{title}</h3><p>{text}</p><a href="#contact" aria-label={`Request help with ${title}`}><ArrowRight/></a></article>)}</div></section>
-  <Results />
-  <PublicDirectory site={site}/>
-  <section id="process" className="section process"><div className="processIntro"><span className="kicker">A CALMER WAY FORWARD</span><h2>Admission counselling,<br/>made understandable.</h2><p>Know what comes next, why it matters and what you need to prepare.</p><a className="textButton" href="#contact">Start your journey <ArrowRight/></a></div><ol>{steps.map((step,i)=><li key={step}><span>{String(i+1).padStart(2,"0")}</span><div><h3>{step}</h3><p>{["Share your academic profile, preferences and what matters to your family.","Discuss options with a counsellor who can see the full picture.","Create a practical shortlist, document checklist and next-action timeline.","Track meetings, recommendations and admission progress in one place."][i]}</p></div></li>)}</ol></section>
-  <section id="community" className="community"><div className="communityCopy"><span className="kicker light">LEARN WITH OTHERS</span><h2>You are not navigating admissions alone.</h2><p>Join focused student communities for official updates, practical answers, shared resources and group guidance.</p><div className="communityStats"><div><b>NEET</b><span>Community</span></div><div><b>JEE</b><span>Community</span></div><div><b>MHT-CET</b><span>Community</span></div></div><a className="button lightButton" href="#contact">Ask about community access <ArrowRight/></a></div><div className="feed"><div className="feedTop"><span>Community highlights</span><i>Student preview</i></div><article><div className="avatar">ME</div><div><b>MEGA&apos;S Education</b><small>Official announcement</small><p>Keep your documents ready before counselling registration begins. We&apos;ve added a simple checklist to Resources.</p><span className="pill">Pinned</span></div></article><article><div className="avatar student">AS</div><div><b>Ask a counsellor</b><small>NEET Community</small><p>How should I compare college location, fees and clinical exposure?</p><span className="answer"><CheckCircle2/> Official answer available</span></div></article></div></section>
-  <section className="section faq"><div><span className="kicker">QUESTIONS, ANSWERED</span><h2>Clarity starts here.</h2><p>Still unsure? A counsellor can help you understand the next step.</p><a className="textButton" href="#contact">Ask your question <ArrowRight/></a></div><div className="questions">{faqs.map(([q,a],i)=><details key={q} open={i===0}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
-  <section id="contact" className="mx-4 mb-16 scroll-mt-24 rounded-3xl bg-[#10233f] px-5 py-10 text-white sm:mx-[4vw] sm:px-10 lg:px-16 lg:py-16">
-    <div className="mx-auto grid max-w-6xl items-center gap-9 lg:grid-cols-[0.85fr_1fr] lg:gap-16">
-      <div>
-        <span className="kicker light">ADMISSION COUNSELLING</span>
-        <h2 className="mt-4 max-w-lg font-bold tracking-tight text-4xl sm:text-5xl">Talk through your college options.</h2>
-        <p className="mt-4 max-w-md leading-relaxed text-slate-300">Speak with a counsellor about course choices, college shortlists, or your next admission step.</p>
-        <a className="button lightButton mt-6" href="#counselling-form">Book a counselling call <ArrowRight size={17} aria-hidden="true"/></a>
+type SitePromise = ReturnType<typeof getPublicSite>;
+
+async function DirectoryContent({ site }: { site: SitePromise }) {
+  return <PublicDirectory site={await site}/>;
+}
+
+async function ContactLinks({ site }: { site: SitePromise }) {
+  return <PublicContact content={(await site).content}/>;
+}
+
+export default function Home() {
+  const site = getPublicSite();
+  return <>
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    <PublicNavigation/>
+    <main id="main-content" tabIndex={-1}>
+      <section className="hero">
+        <div className="site-width hero-grid">
+          <div className="hero-copy">
+            <HeroEntrance>
+              <p className="location"><MapPin size={15} aria-hidden="true"/> Akola, Maharashtra</p>
+              <h1>College decisions,<br/><em>made clearer.</em></h1>
+              <p className="hero-description">Personal admission counselling for medical and engineering aspirants. Understand your options, build a shortlist and know what to do next.</p>
+              <div className="action-row"><a className="button" href="#contact">Request counselling <ArrowRight size={18} aria-hidden="true"/></a><a className="button button-outline" href="#pathways">Explore pathways <ArrowDown size={16} aria-hidden="true"/></a></div>
+            </HeroEntrance>
+          </div>
+          <Reveal preset="image" className="hero-visual">
+            <div className="guide-sheet">
+              <div className="guide-top"><span><Compass size={21} aria-hidden="true"/> Admissions guide</span><GraduationCap size={28} aria-hidden="true"/></div>
+              <h2>Find your way forward.</h2>
+              <ol>
+                <li><span>01</span><div><strong>Choose a pathway</strong><small>Medical, healthcare or engineering</small></div></li>
+                <li><span>02</span><div><strong>Explore colleges</strong><small>Location, programme and eligibility</small></div></li>
+                <li><span>03</span><div><strong>Plan your next step</strong><small>Documents and counselling rounds</small></div></li>
+              </ol>
+              <a href="#process" className="text-action">See how counselling works <ArrowUpRight size={17} aria-hidden="true"/></a>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section id="pathways" className="site-width section">
+        <Reveal><div className="section-heading"><p className="eyebrow">Course pathways</p><h2>Explore what comes next.</h2><p>Start with the field you’re interested in and bring your questions to a counsellor.</p></div></Reveal>
+        <div className="pathways">
+          <article className="pathway pathway-green"><Stethoscope size={27} aria-hidden="true"/><h3>Medical & healthcare</h3><p>Explore medicine, dentistry, allied health and other healthcare pathways after NEET and relevant entrance exams.</p><p className="pathway-courses">MBBS · BDS · BAMS · BHMS · Nursing · Pharmacy</p><a href="#contact" className="text-action">Ask about medical counselling <ArrowRight size={17} aria-hidden="true"/></a></article>
+          <article className="pathway pathway-blue"><Building2 size={27} aria-hidden="true"/><h3>Engineering</h3><p>Explore B.E. and B.Tech options by branch and location, with guidance for JEE and MHT-CET applicants.</p><p className="pathway-courses">Computer Science · IT · AI & Data Science · Core branches</p><a href="#contact" className="text-action">Ask about engineering counselling <ArrowRight size={17} aria-hidden="true"/></a></article>
+        </div>
+      </section>
+
+      <section id="services" className="section surface-muted">
+        <div className="site-width editorial">
+          <Reveal><div className="section-heading"><p className="eyebrow">Counselling services</p><h2>Support for the decisions that matter.</h2><p>Start wherever you are in the admissions process.</p><a href="#contact" className="text-action">Talk to a counsellor <ArrowUpRight size={17} aria-hidden="true"/></a></div></Reveal>
+          <div className="service-list">{services.map(({ icon: Icon, title, text }) => <article key={title}><span className="service-icon"><Icon size={22} aria-hidden="true"/></span><div><h3>{title}</h3><p>{text}</p></div></article>)}</div>
+        </div>
+      </section>
+
+      <Results/>
+      <Suspense fallback={<div className="site-width section"><Skeleton label="Loading college listings and consultancy information"/></div>}><DirectoryContent site={site}/></Suspense>
+
+      <section id="process" className="site-width section editorial">
+        <Reveal><div className="section-heading"><p className="eyebrow">How it works</p><h2>From enquiry to a clear next step.</h2><p>Here’s what to expect when you ask for counselling.</p></div></Reveal>
+        <ol className="journey-list">{process.map(([title, text], index) => <li key={title}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
+      </section>
+
+      <section id="community" className="surface-muted section">
+        <div className="site-width editorial community-band">
+          <div className="section-heading"><p className="eyebrow">Student community</p><h2>Learn with other applicants.</h2></div>
+          <div><BookOpen size={26} aria-hidden="true"/><p>Ask about guidance and shared resources for NEET, JEE and MHT-CET applicants.</p><a className="text-action" href="#contact">Ask about community access <ArrowRight size={17} aria-hidden="true"/></a></div>
+        </div>
+      </section>
+
+      <section className="site-width section editorial" id="faq">
+        <div className="section-heading"><p className="eyebrow">FAQs</p><h2>Common admissions questions.</h2></div>
+        <div className="questions">{faqs.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
+      </section>
+
+      <section id="contact" className="contact-section section">
+        <div className="site-width editorial">
+          <div className="section-heading"><p className="eyebrow">Request counselling</p><h2>Let’s talk through your options.</h2><p>Leave your contact details and share what you’d like help with.</p><span className="location"><MapPin size={17} aria-hidden="true"/> Akola, Maharashtra, India</span></div>
+          <Enquiry/>
+        </div>
+      </section>
+    </main>
+    <footer className="site-footer">
+      <div className="site-width footer-grid">
+        <div><Brand inverse/><p>Admissions counselling in Akola, Maharashtra.</p></div>
+        <nav aria-label="Explore"><strong>Explore</strong><a href="#pathways">Course pathways</a><a href="#colleges">College directory</a><a href="#results">Student outcomes</a></nav>
+        <nav aria-label="Support"><strong>Support</strong><a href="#contact">Request counselling</a><a href="#faq">FAQs</a><a href="#about">About MEGA’S</a></nav>
+        <div><strong>Contact</strong><Suspense><ContactLinks site={site}/></Suspense><a href="#contact">Send an enquiry</a></div>
       </div>
-      <Enquiry />
-    </div>
-  </section>
-  <footer id="footer"><div className="footerTop"><div><a className="brand footerBrand" href="#top"><span className="brandmark">M</span><span>MEGA&apos;S <small>EDUCATION</small></span></a><p>Personalised admission counselling and career guidance for medical and engineering aspirants.</p><span><MapPin size={16}/> Akola, Maharashtra, India</span></div><div><b>Explore</b><a href="#services">Services</a><a href="#pathways">Courses</a><a href="#colleges">Colleges</a><a href="#community">Community</a><a href="#process">Resources</a></div><div><b>Contact</b><PublicContact content={site.content}/><a href="#contact">Book counselling</a></div><div><b>Results</b><a href="#results">Previous results</a></div></div><div className="footerBottom"><span>© 2026 MEGA&apos;S Education and Multiple Services Pvt. Ltd.</span><span>Built for informed student decisions.</span></div></footer>
-  {!site.content.whatsapp && <a className="help" href="#contact" aria-label="Contact counselling support"><MessageCircleQuestion/></a>}
-</main>}
+      <div className="site-width footer-bottom">© 2026 MEGA’S Education and Multiple Services Pvt. Ltd.</div>
+    </footer>
+  </>;
+}

@@ -1,41 +1,59 @@
 "use client";
-import { useState, type FormEvent } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight } from "lucide-react";
+import { useId, useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+const schema = z.object({
+  name: z.string().trim().min(2, "Enter your name.").max(100, "Use up to 100 characters."),
+  email: z.string().trim().pipe(z.email({ error: "Enter a valid email address." })),
+  phone: z.string().trim().regex(/^[+0-9 ()-]{8,20}$/, "Enter a phone number with 8–20 characters."),
+  exam: z.string().refine(value => ["NEET", "JEE", "MHT_CET", "OTHER"].includes(value), "Choose an entrance exam or Other."),
+  message: z.string().trim().max(1000, "Use up to 1,000 characters."),
+});
+type EnquiryValues = z.input<typeof schema>;
 
 export function Enquiry() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const id = useId();
   const [reference, setReference] = useState("");
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const body = Object.fromEntries(new FormData(event.currentTarget));
-    setBusy(true);
+  const [error, setError] = useState("");
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<EnquiryValues>({ resolver: zodResolver(schema), mode: "onBlur", defaultValues: { exam: "", message: "" } });
+  function feedback(name: keyof EnquiryValues, hint?: string) {
+    const errorMessage = errors[name]?.message;
+    return {
+      attrs: { "aria-invalid": Boolean(errorMessage), "aria-describedby": errorMessage || hint ? `${id}-${name}-help` : undefined },
+      text: errorMessage || hint ? <span id={`${id}-${name}-help`} className={errorMessage ? "field-error" : "field-hint"}>{errorMessage || hint}</span> : null,
+    };
+  }
+  async function submit(values: EnquiryValues) {
     setError("");
     try {
-      const response = await fetch("/api/v1/enquiries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (response.status === 422) {
-        setError("Check your contact details and try again.");
-        return;
-      }
+      const response = await fetch("/api/v1/enquiries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
+      if (response.status === 422) { setError("Check your contact details and try again."); return; }
       if (!response.ok) throw new Error();
-      setReference((await response.json()).data.reference);
-    } catch {
-      setError("We couldn’t send your enquiry. Please try again shortly.");
-    } finally {
-      setBusy(false);
-    }
+      const result = await response.json();
+      if (typeof result.data?.reference !== "string" || !result.data.reference) throw new Error();
+      setReference(result.data.reference);
+    } catch { setError("We couldn’t send your enquiry. Your details are still here. Please try again."); }
   }
-  const field = "mt-2 block min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-normal text-slate-900 focus:border-blue-600 focus:outline-2 focus:outline-blue-600";
-  if (reference) return <div id="counselling-form" tabIndex={-1} className="scroll-mt-28 rounded-xl bg-white p-6 text-slate-900" role="status">Enquiry received. Your reference is {reference}.</div>;
-  return <form id="counselling-form" tabIndex={-1} aria-labelledby="enquiry-title" className="grid min-w-0 w-full scroll-mt-28 gap-4 rounded-2xl bg-white p-5 text-sm font-semibold text-slate-900 shadow-xl sm:grid-cols-2 sm:p-8" onSubmit={submit}>
-    <div className="sm:col-span-2">
-      <h3 id="enquiry-title" className="text-2xl font-bold tracking-tight">Request a callback</h3>
-      <p className="mt-1 font-normal text-slate-600">Leave your details and we’ll contact you about counselling.</p>
-    </div>
-    <label>Full name<input className={field} name="name" required minLength={2} maxLength={100} autoComplete="name"/></label>
-    <label>Email<input className={field} name="email" type="email" required autoComplete="email"/></label>
-    <label>Phone<input className={field} name="phone" type="tel" required minLength={8} maxLength={20} autoComplete="tel"/></label>
-    <label>Entrance exam<select className={field} name="exam" required defaultValue=""><option value="" disabled>Choose an exam</option><option>NEET</option><option>JEE</option><option value="MHT_CET">MHT-CET</option><option value="OTHER">Other / undecided</option></select></label>
-    <button className="button mt-2 min-h-12 justify-center sm:col-span-2" disabled={busy}>{busy ? "Sending…" : "Request counselling"}</button>
-    {error && <div className="sm:col-span-2" role="alert">{error}</div>}
-  </form>;
+  const name = feedback("name");
+  const email = feedback("email");
+  const phone = feedback("phone");
+  const exam = feedback("exam");
+  const message = feedback("message", "You can share a question or the course you’re considering.");
+  return reference ? <div className="form-panel" role="status"><h3>Enquiry received</h3><p>Your reference is <strong>{reference}</strong>. Keep it handy if you contact us about this request.</p></div>
+    : <form id="counselling-form" aria-labelledby={`${id}-title`} className="form-panel" onSubmit={handleSubmit(submit)} noValidate>
+      <header><h3 id={`${id}-title`}>Request a callback</h3><p>All fields are required except the message.</p></header>
+      <div className="form-grid">
+        <label className="field-label">Full name<input className="field" autoComplete="name" required maxLength={100} {...register("name")} {...name.attrs}/>{name.text}</label>
+        <label className="field-label">Email<input className="field" type="email" autoComplete="email" required {...register("email")} {...email.attrs}/>{email.text}</label>
+        <label className="field-label">Phone<input className="field" type="tel" autoComplete="tel" required maxLength={20} {...register("phone")} {...phone.attrs}/>{phone.text}</label>
+        <label className="field-label">Entrance exam<select className="field" required {...register("exam")} {...exam.attrs}><option value="">Choose an exam</option><option>NEET</option><option>JEE</option><option value="MHT_CET">MHT-CET</option><option value="OTHER">Other / undecided</option></select>{exam.text}</label>
+      </div>
+      <label className="field-label">Message (optional)<textarea className="field" rows={3} maxLength={1000} {...register("message")} {...message.attrs}/>{message.text}</label>
+      <button className="button" disabled={isSubmitting}>{isSubmitting ? "Sending enquiry…" : "Request counselling"}<ArrowRight size={16} aria-hidden="true"/></button>
+      {error && <div className="feedback" data-tone="error" role="alert">{error}</div>}
+    </form>;
 }

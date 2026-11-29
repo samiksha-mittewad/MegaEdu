@@ -45,3 +45,19 @@
 .portal-metrics article{background:white;border:1px solid #dbe4ef;border-radius:1rem;padding:1.2rem}
 .portal-metrics strong{display:block;font-size:2rem;margin-top:.45rem}
 @media(max-width:750px){.student-entry,.portal-workspace{grid-template-columns:1fr}.student-intro{min-height:0;gap:1.5rem}.student-intro ul{display:none}.student-entry .portal-entry-body{padding-block:2rem}.portal-sidebar nav{display:flex;flex-wrap:wrap}.staff-entry .portal-entry-body{width:100%}}
+.portal-entry { background: var(--ivory); color: var(--navy); }
+.student-intro { background: var(--navy); justify-content: center; min-height: 0; gap: 3rem; }
+.student-intro .auth-aside-heading { color: white; font-family: var(--font-jakarta); font-size: clamp(1.9rem, 4vw, 3.4rem); font-weight: 750; letter-spacing: var(--heading-track); line-height: 1.1; margin-bottom: .75rem; }
+.portal-card h1 { font-family: var(--font-jakarta); font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 750; line-height: 1.12; letter-spacing: var(--heading-track); margin: .9rem 0 .55rem; }
+.portal-form .portal-password button { min-width: 44px; min-height: 44px; right: .2rem; display: grid; place-items: center; }
+.portal-form .otp-field { letter-spacing: .22em; font-variant-numeric: tabular-nums; }
+.portal-back, .portal-footer a, .portal-options a { display: inline-flex; min-height: 44px; align-items: center; }
+.portal-form [data-tone] { padding: .7rem; border-radius: .45rem; }
+.portal-form [data-tone=success] { background: var(--green-tint); color: var(--green); }
+.portal-form [data-tone=error] { background: var(--error-tint); color: var(--crimson); }
+.staff-entry { background: var(--ivory); }
+.staff-entry .portal-card { border: 1px solid var(--line); box-shadow: var(--shadow); }
+@media(max-width: 750px) {
+  .student-intro { padding-block: 1rem; }
+  .student-intro > div { display: none; }
+}
