@@ -41,3 +41,7 @@ Apply the additive migrations with `pnpm --filter @megas/backend exec prisma mig
 ## Admin CRM
 
 Sign in at `/admin/login` and open `/admin/crm`. Counsellors use `/counsellor/crm`, and students can review their own records at `/student/admissions`. Apply the CRM migration before running these workspaces. See the [Phase 4 CRM audit and operating notes](docs/CRM_PHASE4.md).
+
+## Student portal
+
+After onboarding a local database with the checked-in migrations, open `/student/dashboard` with a verified student account. See the [student guide](docs/STUDENT_USER_GUIDE.md) and [student API contracts](docs/STUDENT_API_CONTRACTS.md). To run the Phase 5 database tests, use a migrated isolated database and set `RUN_STUDENT_DB_TESTS=1` alongside the existing integration suite flags.

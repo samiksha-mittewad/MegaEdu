@@ -61,3 +61,13 @@ Frontend and backend type checking, linting and production builds passed. On dis
 A production-build browser check verified staff OTP sign-in, CRM lead creation and stage changes, the assigned counsellor queue, revoked access after staff suspension, and the student admissions view across five viewport widths.
 
 See the [Phase 4 CRM audit and operating notes](docs/CRM_PHASE4.md).
+
+## Phase 5 student portal
+
+The portal supports verified-account invitation linking, resumable onboarding, record-driven dashboard and milestones, verified college search and comparisons, persistent shortlist and choice lists, application and admissions tracking, private document status and PDFs, assigned counsellor and callback requests, CRM-backed self-service booking, calendar reminders and persistent notifications.
+
+The follow-up adds staff-issued document checklists and linked replacements, assignment-scoped choice-list sharing, a searchable approved resource library, and sourced calendar deadlines with automatic in-app reminders. Administrators publish approved resources and official dates through **Student publications** in the CRM.
+
+Verified course and fee coverage, privacy and retention policy, age and guardian rules, and native Prisma deployment verification remain release requirements. Phase 3.1 official NEET coverage stays deferred.
+
+See the [Phase 5 architecture and audit](docs/STUDENT_PORTAL_ARCHITECTURE.md) and [verification report](docs/PHASE_5_TEST_REPORT.md).

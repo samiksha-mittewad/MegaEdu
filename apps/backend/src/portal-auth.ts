@@ -12,7 +12,7 @@ const transport = nodemailer.createTransport({
   secure: process.env.SMTP_SECURE === "true",
   auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } : undefined,
 });
-async function mail(to: string, subject: string, text: string) {
+export async function mail(to: string, subject: string, text: string) {
   await transport.sendMail({ from: process.env.SMTP_FROM ?? "MEGA'S Education <noreply@example.test>", to, subject, text });
 }
 

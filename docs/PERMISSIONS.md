@@ -18,3 +18,16 @@ Every protected API must perform backend role and resource-level checks. Counsel
 Student records use the authenticated user ID as the ownership predicate. Counsellor summaries filter by the signed-in counsellor and an active assignment (`endedAt = NULL`). Counsellors have no document download route. Administrators and super admins can read the student directory and documents. Current website publishing and first-super-admin creation produce audit entries. The earlier permission table describes future capabilities where no endpoint exists yet.
 
 For each new operation, declare the portal at registration, check permission before performing work, and add resource scoping to the query or transaction. Use a database-side assignment or ownership predicate for record IDs supplied by a caller. Test anonymous, wrong-role, wrong-owner, and allowed cases. Use narrowly scoped admin permissions when the staff capabilities are formalized.
+
+## Student Phase 5
+
+| Capability | Student | Counsellor | Admin |
+| --- | --- | --- | --- |
+| Profile draft, shortlist, reminders and notifications | Own records | Existing assigned CRM projections only | Existing CRM projections only |
+| Choice lists | Own lists and explicit sharing controls | Read lists shared with their exact active assignment | Existing CRM projections only |
+| Document checklist and versions | Own requests and files | Existing CRM projections only | Issue and withdraw requests, review the latest upload |
+| Portal publications | Approved resources and published deadlines | Existing CRM access | Approve or withdraw resources and publish or withdraw verified dates |
+| Applications, admissions and appointments | Own student-safe projection | Existing assignment scopes | Existing CRM operations |
+| PDF download | Own files | Existing permissions | Existing authorized download |
+| Booking availability | Published times for active assigned counsellor | Existing CRM scopes | Publish and withdraw unclaimed slots |
+| Callback | Submit with consent | Existing assigned lead queue | Existing lead management |

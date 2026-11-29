@@ -1,3 +1,5 @@
+import { issueInvitation } from "../student/invitation.js";
+import { activeCounsellor, hasMeetingConflict } from "./scheduling.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { Router, type Express, type Request, type Response } from "express";
@@ -35,7 +37,6 @@ const studentScope = (actor:Actor): Prisma.StudentProfileWhereInput => actor.rol
   ? {assignments:{some:{endedAt:null,counsellor:{userId:actor.id,active:true}}}} : {};
 const counsellorSelect = {id:true,displayName:true,active:true} as const;
 const studentSelect = {id:true,firstName:true,lastName:true,examName:true,marksPercent:true} as const;
-const activeCounsellor: Prisma.CounsellorProfileWhereInput = {active:true,user:{role:"COUNSELLOR",staffDisabledAt:null}};
 
 export function mountCrm(app:Express,db:PrismaClient,authorize:PortalAuthorization) {
   const admin = Router();
@@ -154,6 +155,11 @@ export function mountCrm(app:Express,db:PrismaClient,authorize:PortalAuthorizati
       return row;
     });
     ok(res,lead,201);
+  }));
+  admin.post("/leads/:id/invite",route("admin",async(actor,req,res)=>{
+    const leadId=read(id,req.params.id);
+    if(!await issueInvitation(db,leadId,actor.id)) throw conflict("An eligible unlinked lead and working email delivery are required.");
+    res.sendStatus(204);
   }));
   admin.post("/leads/:id/convert",route("admin",async(actor,req,res)=>{
     const leadId=read(id,req.params.id);
@@ -306,15 +312,16 @@ function mountOffice(admin:ReturnType<typeof Router>,db:PrismaClient,route:(port
   admin.get("/documents",access(async(_actor,req,res)=>{
     const params=read(query.extend({status:z.enum(["UPLOADED","UNDER_REVIEW","VERIFIED","REJECTED","REPLACEMENT_REQUESTED"]).optional()}),req.query);
     const where:Prisma.StudentDocumentWhereInput={status:params.status,OR:params.q?[{originalName:{contains:params.q,mode:"insensitive"}},{student:{firstName:{contains:params.q,mode:"insensitive"}}}]:undefined};
-    const [items,total]=await db.$transaction([db.studentDocument.findMany({where,select:{id:true,originalName:true,status:true,reviewNote:true,createdAt:true,student:{select:studentSelect}},orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(params.page-1)*pageSize,take:pageSize}),db.studentDocument.count({where})]);
+    const [items,total]=await db.$transaction([db.studentDocument.findMany({where,select:{id:true,originalName:true,status:true,reviewNote:true,createdAt:true,replacesId:true,replacement:{select:{id:true}},requirement:{select:{title:true}},student:{select:studentSelect}},orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(params.page-1)*pageSize,take:pageSize}),db.studentDocument.count({where})]);
     ok(res,{items,total,page:params.page,pageSize});
   }));
   admin.patch("/documents/:id",access(async(actor,req,res)=>{
     const documentId=read(id,req.params.id);
     const input=read(z.object({status:z.enum(["UNDER_REVIEW","VERIFIED","REJECTED","REPLACEMENT_REQUESTED"]),reviewNote:notes.optional()}).strict().refine(value=>!["REJECTED","REPLACEMENT_REQUESTED"].includes(value.status)||!!value.reviewNote,"A reason is required for rejection or replacement"),req.body);
     const row=await tracked(db,async tx=>{
-      const current=await tx.studentDocument.findUnique({where:{id:documentId},select:{status:true}});
+      const current=await tx.studentDocument.findUnique({where:{id:documentId},select:{status:true,replacement:{select:{id:true}}}});
       if(!current)throw missing();
+      if(current.replacement)throw conflict("Review the latest upload in the replacement chain.");
       if(current.status==="PENDING_UPLOAD")throw conflict("Upload must finish before review.");
       const updated=await tx.studentDocument.update({where:{id:documentId},data:{...input,reviewNote:input.reviewNote||null},select:{id:true,status:true,reviewNote:true}});
       await audit(tx,actor,"CRM_DOCUMENT_REVIEWED","StudentDocument",documentId,{from:current.status,to:input.status});
@@ -327,9 +334,7 @@ function mountOffice(admin:ReturnType<typeof Router>,db:PrismaClient,route:(port
     if(input.startsAt<=new Date())throw conflict("Choose a future appointment time.");
     const row=await tracked(db,async tx=>{
       if(!await tx.counsellorAssignment.findFirst({where:{studentId:input.studentId,counsellorId:input.counsellorId,endedAt:null,counsellor:activeCounsellor}}))throw conflict("Assign the student to this active counsellor first.");
-      const ends=new Date(input.startsAt.getTime()+input.durationMinutes*60_000);
-      const candidates=await tx.meeting.findMany({where:{status:"SCHEDULED",startsAt:{lt:ends},OR:[{counsellorId:input.counsellorId},{studentId:input.studentId}]},select:{startsAt:true,durationMinutes:true}});
-      if(candidates.some(item=>item.startsAt.getTime()+item.durationMinutes*60_000>input.startsAt.getTime()))throw conflict("The student or counsellor already has an overlapping appointment.");
+      if (await hasMeetingConflict(tx, input)) throw conflict("The student or counsellor already has an overlapping appointment.");
       const row=await tx.meeting.create({data:{...input,type:"CRM_COUNSELLING"}});
       await audit(tx,actor,"CRM_APPOINTMENT_SCHEDULED","Meeting",row.id);
       return row;

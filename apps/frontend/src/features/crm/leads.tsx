@@ -26,6 +26,9 @@ function LeadDetail({id,portal,revision,office,operation,onClose}:{id:string;por
       <div className="action-row my-3">
         {nextLead[row.status]?.map(status=><button className="button button-outline" key={status} disabled={busy} onClick={()=>void send("/leads/"+id,"PATCH",{status},"Lead stage updated.")}>Move to {display(status)}</button>)}
         {portal==="admin"&&!row.convertedStudentId&&!!row.email&&["COUNSELLING","QUALIFIED","CONVERTED"].includes(row.status)&&<button className="button" disabled={busy} onClick={()=>void send("/leads/"+id+"/convert","POST",{},"Enquiry linked to the verified student.")}>Convert to student</button>}
+        {portal==="admin"&&!row.convertedStudentId&&!!row.email&&["COUNSELLING","QUALIFIED","CONVERTED"].includes(row.status)&&<button className="button button-outline" disabled={busy} onClick={()=>{
+          if (confirm("Send an account-link invitation to the email on this lead?")) void send("/leads/"+id+"/invite","POST",{},"Invitation emailed to the lead.");
+        }}>Send student invitation</button>}
       </div>
       {portal==="admin"&&<details className="neet-disclosure my-3"><summary>Edit contact and ownership</summary>
         <ActionForm key={row.owner?.id??"unassigned"} busy={busy} submit="Save lead details" onSubmit={form=>send("/leads/"+id,"PATCH",{details:{...fields(form,contactKeys),email:text(form,"email")||null,exam:text(form,"exam")||null,message:text(form,"message")||null},ownerId:text(form,"ownerId")||null},"Lead updated.")}>

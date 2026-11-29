@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BarChart3, CalendarDays, ClipboardList, Download, FileCheck2, GraduationCap, Users } from "lucide-react";
 import { FollowUps, Leads } from "./leads";
+import { SharedChoiceLists, StudentPublications } from "./student-services";
 import { Applications, Appointments, Catalogue, Documents, Students } from "./records";
 import { ActionForm, Field, Filters, Message, Pager, Resource, Select, Table, display, fields, localDate, text, useFilters, useMutation, useResource, type Mutation, type OfficeOptions, type Page, type Portal } from "./common";
 import "./crm.css";
@@ -11,8 +12,8 @@ type Count={status:string;_count:{_all:number}};
 type Overview={totalLeads:number;stages:Count[];applications:Count[];openFollowUps:number;overdue:number;appointments:number;students:number;documents:number;
   workload:{id:string;displayName:string;_count:{assignments:number;leads:number;crmMeetings:number}}[]};
 type Staff={id:string;name:string;email:string;role:string;staffDisabledAt:string|null};
-const adminTabs=["Overview","Leads","Follow-ups","Students","Applications","Admissions","Documents","Appointments","Staff","Catalogue","Activity"];
-const counsellorTabs=["Leads","Follow-ups","Students","Applications","Appointments"];
+const adminTabs=["Overview","Leads","Follow-ups","Students","Applications","Admissions","Documents","Appointments","Staff","Catalogue","Student publications","Activity"];
+const counsellorTabs=["Leads","Follow-ups","Students","Applications","Appointments","Shared choice lists"];
 type Tab=typeof adminTabs[number];
 function encodeCsv(value:string|number) {
   const raw=String(value);
@@ -89,12 +90,14 @@ function AdminView({view,revision,operation,superAdmin}:{view:Tab;revision:numbe
   if(view==="Staff")return <Team revision={revision} operation={operation} superAdmin={superAdmin}/>;
   if(view==="Catalogue")return <Catalogue {...context}/>;
   if(view==="Documents")return <Documents {...context}/>;
+  if(view==="Student publications")return <StudentPublications revision={revision} operation={operation}/>;
   if(view==="Activity")return <Activity revision={revision}/>;
   return <><Message notice={options.error?{text:options.error,error:true}:undefined}/><CrmView view={view} {...context}/></>;
 }
 function CrmView({view,revision,operation,portal,office}:{view:Tab;revision:number;operation:Mutation;portal:"admin"|"counsellor";office?:OfficeOptions}) {
   const context={revision,operation,portal,office};
   switch(view) {
+    case "Shared choice lists":return <SharedChoiceLists revision={revision}/>;
     case "Leads":return <Leads {...context}/>;
     case "Follow-ups":return <FollowUps {...context}/>;
     case "Students":return <Students {...context}/>;

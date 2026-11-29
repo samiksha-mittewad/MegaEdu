@@ -116,6 +116,12 @@ model TwoFactor {
 }
 
 model StudentProfile {
+  portalDraft Json?
+  onboardingCompletedAt DateTime?
+  documentRequirements StudentDocumentRequirement[]
+  portalReminders StudentReminder[]
+  portalNotifications StudentNotification[]
+  choiceLists StudentChoiceList[]
   crmLeads Lead[]
   applications CrmApplication[]
   crmMeetings Meeting[]
@@ -139,6 +145,7 @@ model StudentProfile {
 }
 
 model CounsellorProfile {
+  portalSlots StudentAppointmentSlot[]
   leads Lead[]
   crmMeetings Meeting[]
   id             String  @id @default(cuid())
@@ -151,6 +158,7 @@ model CounsellorProfile {
 }
 
 model CounsellorAssignment {
+  sharedChoiceLists StudentChoiceList[]
   id String @id @default(cuid())
   studentId String
   counsellorId String
@@ -206,6 +214,7 @@ model Payment {
 }
 
 model College {
+  choices StudentChoice[]
   crmApplications CrmApplication[]
   id              String         @id @default(cuid())
   name            String
@@ -222,6 +231,8 @@ model College {
 }
 
 model SavedCollege {
+  label String?
+  notes String?
   studentId String
   collegeId String
   createdAt DateTime       @default(now())
@@ -239,6 +250,12 @@ model DocumentType {
 }
 
 model StudentDocument {
+  requirementId String?
+  requirement StudentDocumentRequirement? @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  replacesId String? @unique
+  replaces StudentDocument? @relation("DocumentVersions", fields: [replacesId], references: [id], onDelete: SetNull)
+  replacement StudentDocument? @relation("DocumentVersions")
+  @@index([requirementId])
   reviewNote String?
   id           String         @id @default(cuid())
   studentId    String
@@ -256,6 +273,7 @@ model StudentDocument {
 }
 
 model Meeting {
+  portalSlot StudentAppointmentSlot?
   studentId String?
   student StudentProfile? @relation(fields: [studentId], references: [id], onDelete: SetNull)
   counsellorId String?
@@ -446,4 +464,100 @@ model CrmTask {
   lead Lead @relation(fields: [leadId], references: [id], onDelete: Restrict)
   @@index([completedAt, dueAt])
   @@index([leadId])
+}
+
+
+model StudentReminder {
+  id String @id @default(cuid())
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title String
+  startsAt DateTime
+  @@index([studentId, startsAt])
+}
+
+model StudentChoiceList {
+  sharedAssignmentId String?
+  sharedAssignment CounsellorAssignment? @relation(fields: [sharedAssignmentId], references: [id], onDelete: SetNull)
+  @@index([sharedAssignmentId])
+  id String @id @default(cuid())
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  name String
+  choices StudentChoice[]
+  @@index([studentId])
+}
+
+model StudentChoice {
+  listId String
+  collegeId String
+  list StudentChoiceList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  college College @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  position Int
+  course String?
+  notes String?
+  @@id([listId, position])
+}
+
+
+model StudentNotification {
+  deadlineId String?
+  deadline StudentOfficialDeadline? @relation(fields: [deadlineId], references: [id], onDelete: Cascade)
+  @@unique([studentId, deadlineId])
+  id BigInt @id @default(autoincrement())
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  kind String
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  @@index([studentId, createdAt])
+}
+
+
+model StudentAppointmentSlot {
+  id String @id @default(cuid())
+  counsellorId String
+  counsellor CounsellorProfile @relation(fields: [counsellorId], references: [id], onDelete: Cascade)
+  startsAt DateTime
+  durationMinutes Int
+  mode String
+  meetingId String? @unique
+  meeting Meeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  @@unique([counsellorId, startsAt])
+  @@index([startsAt])
+}
+
+
+model StudentDocumentRequirement {
+  id String @id @default(cuid())
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title String
+  instructions String
+  dueAt DateTime?
+  withdrawnAt DateTime?
+  createdAt DateTime @default(now())
+  documents StudentDocument[]
+  @@index([studentId, createdAt])
+}
+
+model StudentResource {
+  id String @id @default(cuid())
+  title String
+  category String
+  summary String
+  sourceUrl String
+  approvedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([approvedAt, title])
+}
+
+model StudentOfficialDeadline {
+  id String @id @default(cuid())
+  title String
+  authority String
+  sourceUrl String
+  dueAt DateTime
+  publishedAt DateTime?
+  @@index([publishedAt, dueAt])
 }

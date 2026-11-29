@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ResultGallery, type PublishedResult } from "./result-gallery";
 
 export async function StudentResults() {
@@ -14,7 +15,7 @@ export async function StudentResults() {
   }
   return <section>
     <div className="student-title"><h1>Results & success stories</h1><p>Explore published admission outcomes shared with student permission.</p></div>
-    {unavailable && <div className="student-panel mb-5"><p>Published results couldn’t be loaded.</p><a href="/student/results">Reload results</a></div>}
+    {unavailable && <div className="student-panel mb-5"><p>Published results couldn’t be loaded.</p><Link href="/student/results">Reload results</Link></div>}
     <ResultGallery results={results}/>
   </section>;
 }

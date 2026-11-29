@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import express, { type Express, type RequestHandler } from "express";
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import type { Portal, PortalAuthorization } from "./authorization.js";
 import { z } from "zod";
 import { academicsSchema, withProfileCompletion } from "./student-academics.js";
@@ -63,24 +63,61 @@ export function mountStudentRecords(app: Express, db: PrismaClient, authorize: P
     await db.studentProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, firstName: user.name, ...data }, update: data });
     res.sendStatus(204);
   });
-  router.post("/student/documents", express.raw({ type: "application/pdf", limit: "8mb" }), async (req, res) => {
+  const uploadDocument = (context: "general" | "requirement" | "replacement"): RequestHandler => async (req, res) => {
     const filename = z.string().regex(/^[\w .()-]{1,110}\.pdf$/i).safeParse(req.get("X-File-Name"));
+    const target = z.string().min(1).max(100).safeParse(req.params.id);
     const file = req.body;
-    if (!filename.success || !Buffer.isBuffer(file) || file.subarray(0, 5).toString() !== "%PDF-") return void res.sendStatus(422);
-    const user = res.locals.user;
-    const current = await db.studentProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, firstName: user.name }, update: {} });
-    const type = await db.documentType.upsert({ where: { slug: "academic-record" }, create: { slug: "academic-record", name: "Academic record" }, update: {} });
-    const objectKey = randomUUID() + ".pdf";
-    await mkdir(storage, { recursive: true, mode: 0o700 });
-    await writeFile(resolve(storage, objectKey), file, { flag: "wx", mode: 0o600 });
-    try {
-      await db.studentDocument.create({ data: { studentId: current.id, typeId: type.id, originalName: filename.data, objectKey, mimeType: "application/pdf", sizeBytes: file.length } });
-    } catch (error) {
-      await unlink(resolve(storage, objectKey)).catch(() => undefined);
-      throw error;
+    if (!filename.success || (context !== "general" && !target.success) || !Buffer.isBuffer(file) || file.subarray(0, 5).toString() !== "%PDF-") {
+      return void res.sendStatus(422);
     }
-    res.sendStatus(201);
-  });
+    const user = res.locals.user;
+    const objectKey = randomUUID() + ".pdf";
+    const filePath = resolve(storage, objectKey);
+    await mkdir(storage, { recursive: true, mode: 0o700 });
+    await writeFile(filePath, file, { flag: "wx", mode: 0o600 });
+    let committed = false;
+    try {
+      const status = await db.$transaction(async tx => {
+        const previous = context === "replacement" ? await tx.studentDocument.findFirst({
+          where: { id: target.data, student: { userId: user.id } },
+          select: { id: true, studentId: true, typeId: true, status: true, requirementId: true,
+            requirement: { select: { withdrawnAt: true } }, replacement: { select: { id: true } } },
+        }) : null;
+        const requirement = context === "requirement" ? await tx.studentDocumentRequirement.findFirst({
+          where: { id: target.data, withdrawnAt: null, student: { userId: user.id } },
+          select: { id: true, studentId: true, _count: { select: { documents: true } } },
+        }) : null;
+        if ((context === "replacement" && !previous) || (context === "requirement" && !requirement)) return 404;
+        if (previous && (previous.replacement || previous.requirement?.withdrawnAt || !["REJECTED", "REPLACEMENT_REQUESTED"].includes(previous.status))) return 409;
+        if (requirement?._count.documents) return 409;
+        const studentId = previous?.studentId ?? requirement?.studentId ?? (await tx.studentProfile.upsert({
+          where: { userId: user.id }, create: { userId: user.id, firstName: user.name }, update: {}, select: { id: true },
+        })).id;
+        const typeId = previous?.typeId ?? (await tx.documentType.upsert({
+          where: { slug: "academic-record" }, create: { slug: "academic-record", name: "Academic record" }, update: {}, select: { id: true },
+        })).id;
+        await tx.studentDocument.create({ data: {
+          studentId, typeId, originalName: filename.data, objectKey, mimeType: "application/pdf", sizeBytes: file.length,
+          requirementId: previous?.requirementId ?? requirement?.id, replacesId: previous?.id,
+        } });
+        return 201;
+      }, { isolationLevel: context === "general" ? "ReadCommitted" : "Serializable" });
+      committed = status === 201;
+      res.sendStatus(status);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) {
+        res.sendStatus(409);
+        return;
+      }
+      throw error;
+    } finally {
+      if (!committed) await unlink(filePath).catch(() => undefined);
+    }
+  };
+  const pdf = express.raw({ type: "application/pdf", limit: "8mb" });
+  router.post("/student/documents", pdf, uploadDocument("general"));
+  router.post("/student/requirements/:id/upload", pdf, uploadDocument("requirement"));
+  router.post("/student/documents/:id/replace", pdf, uploadDocument("replacement"));
   const download = (scope: "admin" | "student"): RequestHandler => async (req, res, next) => {
     if (typeof req.params.id !== "string") return void res.sendStatus(404);
     const doc = await db.studentDocument.findFirst({ where: { id: req.params.id, ...(scope === "student" ? { student: { userId: res.locals.user.id } } : {}) } });

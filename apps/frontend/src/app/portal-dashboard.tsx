@@ -10,12 +10,12 @@ import { StudentWorkspace } from "./student/student-workspace";
 import { AdminWorkspace } from "./admin/admin-workspace";
 import "./portals.css";
 import { CrmWorkspace } from "@/features/crm/workspace";
-import { StudentJourney } from "@/features/crm/records";
+import { type Section } from "@/features/student-portal/workspace";
 import { StudentResults } from "./student/student-results";
 
 export type Portal = "student" | "admin" | "counsellor";
 
-export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean }) {
+export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false, studentSection }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean; studentSection?: Section }) {
   const cookie = (await headers()).get("cookie") ?? "";
   const login = portal === "student" ? "/login" : "/admin/login";
   const origin = process.env.API_URL ?? "http://127.0.0.1:4000";
@@ -34,11 +34,10 @@ export async function PortalDashboard({ portal, profile = false, results = false
     profile: { profileCompletion: number; assignments: { counsellor: { displayName: string } }[] } | null;
   } = await response.json();
   if (portal === "student") return <StudentWorkspace
-    name={data.name} email={data.email} isProfile={profile}
-    completion={data.profile?.profileCompletion ?? 0}
-    counsellor={data.profile?.assignments[0]?.counsellor.displayName}
+    name={data.name}
+    email={data.email}
+    section={studentSection ?? (profile ? "profile" : crm ? "admissions" : "dashboard")}
     neet={neet}
-    admissions={crm ? <StudentJourney/> : undefined}
     results={results ? <StudentResults/> : undefined}
   />;
   if (portal === "admin") return <AdminWorkspace name={data.name} email={data.email} metrics={data.metrics} enquiries={data.enquiries} neet={neet} crm={crm ? <CrmWorkspace portal="admin" superAdmin={data.role==="SUPER_ADMIN"}/> : undefined}/>;
