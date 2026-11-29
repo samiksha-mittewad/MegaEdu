@@ -59,7 +59,7 @@ export function makeAuth(db: PrismaClient, staff: boolean) {
         if (ctx.path === "/sign-in/email" || ctx.path === "/request-password-reset") {
           const email = ctx.body?.email;
           const user = typeof email === "string" ? await db.user.findUnique({ where: { email: email.trim().toLowerCase() } }) : null;
-          if (user && ((user.role !== "STUDENT") !== staff || (staff && !user.twoFactorEnabled))) {
+          if (user && ((user.role !== "STUDENT") !== staff || (staff && (!user.twoFactorEnabled || user.staffDisabledAt)))) {
             if (ctx.path === "/request-password-reset") return ctx.json({ status: true });
             throw new APIError("UNAUTHORIZED", { message: "Invalid email or password for this portal." });
           }

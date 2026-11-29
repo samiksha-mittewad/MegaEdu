@@ -5,10 +5,9 @@ import express, { type Express, type RequestHandler } from "express";
 import type { PrismaClient } from "@prisma/client";
 import type { Portal, PortalAuthorization } from "./authorization.js";
 import { z } from "zod";
+import { academicsSchema, withProfileCompletion } from "./student-academics.js";
 
 const storage = resolve(process.env.STUDENT_DOCUMENT_DIR ?? ".private-documents");
-const marks = z.number().min(0).max(100);
-const profile = z.object({ city: z.string().trim().max(100), state: z.string().trim().max(100), examName: z.string().trim().max(80), marksPercent: marks.nullable() });
 const filters = z.object({
   q: z.string().trim().max(100).optional(),
   exam: z.string().trim().max(80).optional(),
@@ -57,12 +56,10 @@ export function mountStudentRecords(app: Express, db: PrismaClient, authorize: P
     res.json(await db.studentProfile.findUnique({ where: { userId: res.locals.user.id }, select: { city: true, state: true, examName: true, marksPercent: true, documents } }));
   });
   router.put("/student/profile", async (req, res) => {
-    const parsed = profile.safeParse(req.body);
+    const parsed = academicsSchema.safeParse(req.body);
     if (!parsed.success) return void res.sendStatus(422);
     const user = res.locals.user;
-    const fields = parsed.data;
-    const profileCompletion = 20 * [true, !!fields.city, !!fields.state, !!fields.examName, fields.marksPercent !== null].filter(Boolean).length;
-    const data = { ...fields, profileCompletion };
+    const data = withProfileCompletion(parsed.data);
     await db.studentProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, firstName: user.name, ...data }, update: data });
     res.sendStatus(204);
   });

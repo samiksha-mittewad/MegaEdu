@@ -28,9 +28,9 @@ export function makePortalAuthorization(
 
     const actor = await db.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, name: true, email: true, role: true, emailVerified: true, twoFactorEnabled: true },
+      select: { id: true, name: true, email: true, role: true, emailVerified: true, twoFactorEnabled: true, staffDisabledAt: true },
     });
-    if (!actor?.emailVerified || !portalRoles[portal].includes(actor.role) || (staff && !actor.twoFactorEnabled)) {
+    if (!actor?.emailVerified || !portalRoles[portal].includes(actor.role) || (staff && (!actor.twoFactorEnabled || actor.staffDisabledAt))) {
       res.sendStatus(403);
       return;
     }
@@ -40,7 +40,8 @@ export function makePortalAuthorization(
       res.sendStatus(403);
       return;
     }
-    return actor;
+    const { id, name, email, role, emailVerified, twoFactorEnabled } = actor;
+    return { id, name, email, role, emailVerified, twoFactorEnabled };
   };
 }
 

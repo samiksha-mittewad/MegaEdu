@@ -10,6 +10,7 @@ import { toNodeHandler } from "better-auth/node";
 import { makeAuth } from "./portal-auth.js";
 import { mountStudentRecords } from "./student-records.js";
 import { makePortalAuthorization } from "./authorization.js";
+import { mountCrm } from "./modules/crm/routes.js";
 import { mountNeet } from "./modules/neet/routes.js";
 const db = new PrismaClient();
 const studentAuth = makeAuth(db, false);
@@ -35,6 +36,7 @@ app.all("/api/auth/staff/*splat", toNodeHandler(staffAuth));
 mountNeet(app, db, authorize);
 app.use(express.json({limit:"1mb"}));
 mountStudentRecords(app, db, authorize);
+mountCrm(app, db, authorize);
 app.get("/health",(_req,res)=>res.json({success:true,data:{status:"ok",timestamp:new Date().toISOString()}}));
 app.get("/ready", async (_req, res) => {
   res.set("Cache-Control", "no-store");
@@ -102,6 +104,7 @@ app.get("/api/v1/portal/:portal", async (req, res) => {
   const user = await authorize(req, res, portal);
   if (!user) return;
   const metrics = portal === "admin" ? {
+    "Total leads": await db.lead.count(),
     "Registered students": await db.user.count({ where: { role: "STUDENT" } }),
     "New enquiries": await db.lead.count({ where: { status: "NEW" } }),
     "Converted enquiries": await db.lead.count({ where: { status: "CONVERTED" } }),
@@ -127,7 +130,7 @@ app.get("/api/v1/portal/:portal", async (req, res) => {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 50,
   }) : [];
-  res.json({ name: user.name, email: user.email, metrics, assigned, profile, enquiries });
+  res.json({ name: user.name, email: user.email, role: user.role, metrics, assigned, profile, enquiries });
 });
 app.use((_req,res)=>res.status(404).json({success:false,error:{code:"NOT_FOUND",message:"The requested resource was not found."}}));
 const errorHandler: ErrorRequestHandler = (error, req, res, next) => {

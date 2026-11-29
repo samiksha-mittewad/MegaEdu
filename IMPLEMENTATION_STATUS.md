@@ -51,3 +51,13 @@ The predictor also supports a reviewed historical dataset and cohort-based AIR c
 ## Phase 3 historical NEET foundation
 
 The live NEET surface now reads reviewed PostgreSQL publications, returns explicit insufficient-data responses, and compares completed rounds with published same-cohort ranks. Admin staging, independent approval, publication, rollback and opt-in saved comparisons are implemented. Official acquisition is blocked by HTTP 403 in this workspace. Real data, model evaluation, rule-backed eligibility and forecast release remain pending. See [coverage](docs/NEET_DATA_COVERAGE.md).
+
+## Phase 4 CRM, admissions and staff management
+
+The admin CRM includes lead assignment, verified student conversion, follow-ups, counselling appointments, application and admission tracking, document review, course catalogue maintenance, staff lifecycle, live reporting and an activity log. Counsellors have assignment-scoped queues. Students have a private admissions view. Existing portals and the NEET publication workflow remain available.
+
+Frontend and backend type checking, linting and production builds passed. On disposable PostgreSQL 17, all eight migration files applied in order using `psql`, 14 backend tests passed and 8 frontend tests passed. The backend used a local Prisma JavaScript engine and PostgreSQL adapter because the native engine download was blocked in this workspace. Native Prisma generation and migration bookkeeping still need verification in the target environment.
+
+A production-build browser check verified staff OTP sign-in, CRM lead creation and stage changes, the assigned counsellor queue, revoked access after staff suspension, and the student admissions view across five viewport widths.
+
+See the [Phase 4 CRM audit and operating notes](docs/CRM_PHASE4.md).

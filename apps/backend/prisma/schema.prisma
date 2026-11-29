@@ -37,6 +37,7 @@ enum MeetingStatus {
 }
 
 model User {
+  staffDisabledAt DateTime?
   id              String              @id @default(cuid())
   email           String              @unique
   passwordHash    String?
@@ -115,6 +116,9 @@ model TwoFactor {
 }
 
 model StudentProfile {
+  crmLeads Lead[]
+  applications CrmApplication[]
+  crmMeetings Meeting[]
   examName          String?
   marksPercent      Float?
   id                String            @id @default(cuid())
@@ -135,6 +139,8 @@ model StudentProfile {
 }
 
 model CounsellorProfile {
+  leads Lead[]
+  crmMeetings Meeting[]
   id             String  @id @default(cuid())
   userId         String  @unique
   displayName    String
@@ -200,6 +206,7 @@ model Payment {
 }
 
 model College {
+  crmApplications CrmApplication[]
   id              String         @id @default(cuid())
   name            String
   slug            String         @unique
@@ -232,6 +239,7 @@ model DocumentType {
 }
 
 model StudentDocument {
+  reviewNote String?
   id           String         @id @default(cuid())
   studentId    String
   typeId       String
@@ -248,6 +256,11 @@ model StudentDocument {
 }
 
 model Meeting {
+  studentId String?
+  student StudentProfile? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  counsellorId String?
+  counsellor CounsellorProfile? @relation(fields: [counsellorId], references: [id], onDelete: SetNull)
+  @@index([counsellorId, startsAt])
   id              String        @id @default(cuid())
   title           String
   type            String
@@ -296,6 +309,12 @@ model WebsiteContent {
 }
 
 model Lead {
+  ownerId String?
+  owner CounsellorProfile? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  convertedStudentId String?
+  convertedStudent StudentProfile? @relation(fields: [convertedStudentId], references: [id], onDelete: SetNull)
+  crmTasks CrmTask[]
+  @@index([ownerId, status])
   id         String    @id @default(cuid())
   name       String
   email      String?
@@ -382,4 +401,49 @@ model NeetSavedPrediction {
   createdAt      DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+enum CrmApplicationStatus {
+  EXPLORING
+  SUBMITTED
+  OFFERED
+  CONFIRMED
+  WITHDRAWN
+}
+
+model CrmCourse {
+  id String @id @default(cuid())
+  name String @unique
+  active Boolean @default(true)
+  applications CrmApplication[]
+}
+
+model CrmApplication {
+  id String @id @default(cuid())
+  studentId String
+  collegeId String
+  courseId String
+  cycle Int
+  status CrmApplicationStatus @default(EXPLORING)
+  notes String?
+  confirmedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  college College @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  course CrmCourse @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  @@unique([studentId, collegeId, courseId, cycle])
+  @@index([status, cycle])
+}
+
+model CrmTask {
+  id String @id @default(cuid())
+  leadId String
+  title String
+  dueAt DateTime
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  @@index([completedAt, dueAt])
+  @@index([leadId])
 }

@@ -37,3 +37,7 @@ All supplied credentials are local-development placeholders. Authentication, sta
 ## NEET historical data
 
 Apply the additive migrations with `pnpm --filter @megas/backend exec prisma migrate deploy`. Start the frontend and backend with `pnpm dev`. The NEET predictor at `/neet-college-predictor` reads the currently approved PostgreSQL dataset. The admin workspace is at `/admin/neet-predictor`. See [data pipeline](docs/NEET_DATA_PIPELINE.md), [coverage](docs/NEET_DATA_COVERAGE.md) and [admin import](docs/NEET_ADMIN_IMPORT_GUIDE.md).
+
+## Admin CRM
+
+Sign in at `/admin/login` and open `/admin/crm`. Counsellors use `/counsellor/crm`, and students can review their own records at `/student/admissions`. Apply the CRM migration before running these workspaces. See the [Phase 4 CRM audit and operating notes](docs/CRM_PHASE4.md).

@@ -9,11 +9,13 @@ import { Logout } from "./portal-logout";
 import { StudentWorkspace } from "./student/student-workspace";
 import { AdminWorkspace } from "./admin/admin-workspace";
 import "./portals.css";
+import { CrmWorkspace } from "@/features/crm/workspace";
+import { StudentJourney } from "@/features/crm/records";
 import { StudentResults } from "./student/student-results";
 
 export type Portal = "student" | "admin" | "counsellor";
 
-export async function PortalDashboard({ portal, profile = false, results = false, neet }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode }) {
+export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean }) {
   const cookie = (await headers()).get("cookie") ?? "";
   const login = portal === "student" ? "/login" : "/admin/login";
   const origin = process.env.API_URL ?? "http://127.0.0.1:4000";
@@ -25,6 +27,7 @@ export async function PortalDashboard({ portal, profile = false, results = false
   const data: {
     name: string;
     email: string;
+    role: string;
     metrics: Record<string, number>;
     enquiries: { id: string; name: string; exam: string | null; status: string; createdAt: string }[];
     assigned: { id: string; student: { firstName: string; lastName: string | null; profileCompletion: number } }[];
@@ -35,16 +38,17 @@ export async function PortalDashboard({ portal, profile = false, results = false
     completion={data.profile?.profileCompletion ?? 0}
     counsellor={data.profile?.assignments[0]?.counsellor.displayName}
     neet={neet}
+    admissions={crm ? <StudentJourney/> : undefined}
     results={results ? <StudentResults/> : undefined}
   />;
-  if (portal === "admin") return <AdminWorkspace name={data.name} email={data.email} metrics={data.metrics} enquiries={data.enquiries} neet={neet}/>;
-  const navigation = <><Link href="/counsellor/dashboard" aria-current="page"><LayoutDashboard size={18} aria-hidden="true"/> Overview</Link><Link href="/">Public website</Link><Logout staff/></>;
+  if (portal === "admin") return <AdminWorkspace name={data.name} email={data.email} metrics={data.metrics} enquiries={data.enquiries} neet={neet} crm={crm ? <CrmWorkspace portal="admin" superAdmin={data.role==="SUPER_ADMIN"}/> : undefined}/>;
+  const navigation = <><Link href="/counsellor/dashboard" aria-current={crm?undefined:"page"}><LayoutDashboard size={18} aria-hidden="true"/> Overview</Link><Link href="/counsellor/crm" aria-current={crm?"page":undefined}>CRM queue</Link><Link href="/">Public website</Link><Logout staff/></>;
   return <div className="counsellor-shell">
     <a className="skip-link" href="#counsellor-content">Skip to workspace</a>
     <aside className="counsellor-rail"><Brand/><nav aria-label="Counsellor navigation">{navigation}</nav></aside>
     <main className="counsellor-main" id="counsellor-content" tabIndex={-1}>
       <header className="counsellor-top"><div className="flex items-center gap-3"><MobileNavigation title="Counsellor menu"><nav className="drawer-links" aria-label="Counsellor navigation">{navigation}</nav></MobileNavigation><b>Counsellor workspace</b></div></header>
-      <div className="counsellor-content"><h1>Counsellor overview</h1><p>Welcome, {data.name}. Review the students currently assigned to you.</p><div className="mt-5"><AssignedStudents assignments={data.assigned}/></div></div>
+      <div className="counsellor-content">{crm?<CrmWorkspace portal="counsellor"/>:<><h1>Counsellor overview</h1><p>Welcome, {data.name}. Review the students currently assigned to you.</p><div className="mt-5"><AssignedStudents assignments={data.assigned}/></div></>}</div>
     </main>
   </div>;
 }

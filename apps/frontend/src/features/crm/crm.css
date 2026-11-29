@@ -1,0 +1,16 @@
+.crm-workspace { min-width: 0; }
+.crm-workspace h1 { color: var(--navy); font-size: clamp(1.75rem, 3.4vw, 2.7rem); font-weight: 770; letter-spacing: var(--heading-track); line-height: 1.12; margin-bottom: .45rem; }
+.crm-workspace h2 { font-size: 1.17rem; color: var(--navy); font-weight: 720; }
+.crm-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.crm-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin-block: .85rem; }
+.crm-filters label { flex: 1 1 12rem; max-width: 26rem; }
+.crm-form { display: grid; gap: .75rem; margin-block: .8rem; }
+.crm-workspace summary { cursor: pointer; color: var(--blue); font-size: .88rem; font-weight: 650; min-height: 44px; align-content: center; }
+.crm-workspace td { vertical-align: top; }
+.crm-workspace td form { white-space: normal; min-width: min(14rem, 70vw); }
+.crm-split { display: grid; gap: .8rem; min-width: 0; }
+.crm-split > section { min-width: 0; }
+.crm-bars { display: grid; gap: .65rem; margin-top: .85rem; }
+.crm-bars li { display: grid; grid-template-columns: minmax(4rem, 7rem) 1fr auto; align-items: center; gap: .55rem; color: var(--navy); font-size: .84rem; }
+.crm-bars progress { width: 100%; accent-color: var(--blue); }
+@media (min-width: 60rem) { .crm-split { grid-template-columns: repeat(2,minmax(0,1fr)); } }

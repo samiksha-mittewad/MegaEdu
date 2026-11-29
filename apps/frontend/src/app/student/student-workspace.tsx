@@ -8,6 +8,7 @@ import { StudentSubmissions } from "../student-records";
 type Props = {
   results?: React.ReactNode;
   neet?: React.ReactNode;
+  admissions?: React.ReactNode;
   name: string;
   email: string;
   isProfile: boolean;
@@ -18,16 +19,17 @@ type Props = {
 const links = [
   { href: "/student/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/student/profile", label: "My profile", icon: UserRound },
+  { href: "/student/admissions", label: "My admissions", icon: BookOpen },
   { href: "/student/neet", label: "NEET predictor", icon: GraduationCap },
   { href: "/student/results", label: "Results & success stories", icon: GraduationCap },
   { href: "/#services", label: "Counselling services", icon: BookOpen },
 ];
 
-export function StudentWorkspace({ name, email, isProfile, completion, counsellor, results, neet }: Props) {
+export function StudentWorkspace({ name, email, isProfile, completion, counsellor, results, neet, admissions }: Props) {
   const displayName = name.trim() || "Student";
   const firstName = displayName.split(/\s+/)[0];
   const initials = displayName.split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join("");
-  const current = neet ? "/student/neet" : results ? "/student/results" : isProfile ? links[1].href : links[0].href;
+  const current = admissions ? "/student/admissions" : neet ? "/student/neet" : results ? "/student/results" : isProfile ? links[1].href : links[0].href;
 
   const navigation = links.map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={current === href ? "page" : undefined}><Icon size={18} aria-hidden="true"/><span>{label}</span></Link>);
   return <div className="student-shell">
@@ -44,12 +46,12 @@ export function StudentWorkspace({ name, email, isProfile, completion, counsello
       <header className="student-top">
         <div className="flex min-w-0 items-center gap-3">
           <MobileNavigation title="Student menu"><nav className="drawer-links" aria-label="Student navigation">{navigation}<Link href="/#contact">Get support</Link><Logout staff={false}/></nav></MobileNavigation>
-          <span>Student portal <span aria-hidden="true">/</span> <b>{neet ? "NEET tools" : results ? "Results" : isProfile ? "My profile" : "Overview"}</b></span>
+          <span>Student portal <span aria-hidden="true">/</span> <b>{admissions ? "Admissions" : neet ? "NEET tools" : results ? "Results" : isProfile ? "My profile" : "Overview"}</b></span>
         </div>
         <Link href="/student/profile" aria-label="Open my profile" className="student-avatar">{initials}</Link>
       </header>
       <div className="student-content">
-        {neet ?? results ?? (isProfile ? <>
+        {admissions ?? neet ?? results ?? (isProfile ? <>
           <div className="student-title"><h1>My profile</h1><p>Your verified student account details.</p></div>
           <section className="student-panel student-account" aria-label="Account details">
             <div className="student-account-head"><span className="student-avatar">{initials}</span><div><h2>{displayName}</h2><p>Student account</p></div></div>

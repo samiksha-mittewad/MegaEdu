@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const api = process.env.API_URL ?? "http://127.0.0.1:4000";
     return [
+      ...["admin","counsellor","student"].map(portal => ({source:`/api/v1/${portal}/crm/:path*`,destination:`${api}/api/v1/${portal}/crm/:path*`})),
       { source: "/api/v1/neet/:path*", destination: api + "/api/v1/neet/:path*" },
       { source: "/api/v1/admin/neet/:path*", destination: api + "/api/v1/admin/neet/:path*" },
       { source: "/api/v1/enquiries", destination: api + "/api/v1/enquiries" },
