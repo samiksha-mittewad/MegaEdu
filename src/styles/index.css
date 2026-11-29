@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: white;
+  --color-secondary: #eaf1ff;
+  --color-secondary-foreground: #1e40af;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #475569;
+  --color-accent: #f59e0b;
+  --color-accent-foreground: #0f172a;
+  --color-success: #16a34a;
+  --color-destructive: #b91c1c;
+  --color-border: #dbe3ee;
+  --color-input: #cbd5e1;
+  --color-ring: #2563eb;
+  --font-sans: "Inter Variable", sans-serif;
+  --font-heading: "Poppins", sans-serif;
+}
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --primary: #2563eb;
+  --radius: .75rem;
+}
+
+@layer base {
+  body { @apply bg-background font-sans text-foreground antialiased; }
+  h1, h2, h3 { @apply font-heading; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-ring; }
+}
+
+@utility site-container {
+  width: min(100% - 2.5rem, 74rem);
+  margin-inline: auto;
+}
+
+.hero-grid {
+  background-color: #f2f6ff;
+  background-image: linear-gradient(#dbe5f550 1px, transparent 1px), linear-gradient(90deg, #dbe5f550 1px, transparent 1px);
+  background-size: 32px 32px;
+}
