@@ -53,3 +53,7 @@ Sign in with staff OTP and open `/counsellor/dashboard`. Assign student cases th
 ## Public website and content editor
 
 Set `SITE_URL` to the approved public origin to enable the sitemap and canonical URLs. Apply the checked-in migrations before serving the full site. Administrators can publish approved content at `/admin/content`. See [Phase 7 operating notes](docs/PUBLIC_SITE_PHASE7.md) for editorial controls, supported routes and remaining production approvals.
+
+## Commercial operations
+
+After deploying the checked-in migrations, open `/admin/commercial` with an authorized staff account. The public catalogue is at `/counselling-packages`, and students see their own agreements at `/student/packages`. Payment verification can require a second administrator globally or by method. See [Phase 8 operating notes](docs/COMMERCIAL_PHASE8.md).

@@ -1,3 +1,5 @@
+import { checkService } from "../commercial/ledger.js";
+import { CommercialError } from "../commercial/rules.js";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { Router, type Express, type Request, type Response } from "express";
 import { z } from "zod";
@@ -68,7 +70,7 @@ export function mountCounsellorWorkspace(app: Express, db: PrismaClient, authori
       if (!user) return;
       try { await handler(req, res, user.id); }
       catch (error) {
-        const handled = error instanceof WorkspaceError ? error
+        const handled = error instanceof WorkspaceError || error instanceof CommercialError ? error
           : error instanceof z.ZodError ? new WorkspaceError(422, "Check the supplied fields.")
           : error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034", "P2025"].includes(error.code) ? conflict("The record changed. Refresh and try again.")
           : undefined;
@@ -326,11 +328,14 @@ export function mountCounsellorWorkspace(app: Express, db: PrismaClient, authori
   }));
   staff.router.post("/students/:id/appointments", staff.route(async (req, res, userId) => {
     const studentId = id.parse(req.params.id);
-    const input = schedule.parse(req.body);
+    const { packageId, ...input } = schedule.extend({ packageId: id.optional() }).parse(req.body);
     const row = await serial(async tx => {
       const { counsellorId } = await assigned(tx, userId, studentId);
       if (input.startsAt <= new Date() || await hasMeetingConflict(tx, { ...input, counsellorId, studentId })) throw conflict("Choose a future time without a booking conflict.");
-      const meeting = await tx.meeting.create({ data: { ...input, studentId, counsellorId, type: "CRM_COUNSELLING" }, select: selectMeeting });
+      if (packageId) await checkService(tx, { studentPlanId: packageId, studentId, startsAt: input.startsAt,
+        endsAt: new Date(input.startsAt.getTime() + input.durationMinutes * 60_000), benefitKey: "session", quantity: 1 });
+      const meeting = await tx.meeting.create({ data: { ...input, studentId, counsellorId, type: "CRM_COUNSELLING",
+        packageUsage: packageId ? { create: { studentPlanId: packageId, benefitKey: "session", quantity: 1, actorId: userId } } : undefined }, select: selectMeeting });
       await audited(tx, userId, "COUNSELLING_APPOINTMENT_SCHEDULED", "Meeting", meeting.id);
       return meeting;
     });
@@ -342,13 +347,15 @@ export function mountCounsellorWorkspace(app: Express, db: PrismaClient, authori
     const input = z.union([schedule, z.object({ status: z.enum(["COMPLETED", "CANCELLED", "NO_SHOW"]) }).strict()]).parse(req.body);
     await serial(async tx => {
       const { counsellorId } = await assigned(tx, userId, studentId);
-      const meeting = await tx.meeting.findFirst({ where: { id: meetingId, studentId, counsellorId, type: "CRM_COUNSELLING", status: "SCHEDULED" }, select: { startsAt: true } });
+      const meeting = await tx.meeting.findFirst({ where: { id: meetingId, studentId, counsellorId, type: "CRM_COUNSELLING", status: "SCHEDULED" }, select: { startsAt: true, packageUsage: { select: { studentPlanId: true } } } });
       if (!meeting) throw unavailable();
       if ("status" in input) {
         if (input.status !== "CANCELLED" && meeting.startsAt > new Date()) throw conflict("Attendance can be recorded after the start.");
         await tx.meeting.update({ where: { id: meetingId }, data: input });
       } else {
         if (meeting.startsAt <= new Date() || input.startsAt <= new Date() || await hasMeetingConflict(tx, { ...input, counsellorId, studentId, meetingId })) throw conflict("Choose an available future time.");
+        if (meeting.packageUsage) await checkService(tx, { studentPlanId: meeting.packageUsage.studentPlanId, studentId, startsAt: input.startsAt,
+          endsAt: new Date(input.startsAt.getTime() + input.durationMinutes * 60_000), benefitKey: "session", quantity: 1, existingReservation: true });
         await tx.meeting.update({ where: { id: meetingId }, data: { ...input, externalUrl: null } });
       }
       await audited(tx, userId, "COUNSELLING_APPOINTMENT_UPDATED", "Meeting", meetingId);

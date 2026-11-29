@@ -81,3 +81,7 @@ See the [Phase 6 audit, API and remaining scope](docs/COUNSELLOR_PHASE6.md).
 ## Phase 7 public website and CMS
 
 The public website uses approved editable pages, verified directories, anonymized aggregate enquiry reporting and production-host SEO configuration. The editor supports private drafts and previews, publication and withdrawal. Existing CRM, portal and NEET workflows continue to use their existing boundaries. See the [Phase 7 audit, workflow and verification](docs/PUBLIC_SITE_PHASE7.md).
+
+## Phase 8 commercial operations
+
+The public catalogue and authenticated workspaces now support versioned packages, approved agreements, instalments, verified offline payments, receipts, refunds, credits, write-offs, run-time package entitlements and collections reports. The existing booking system reserves and settles session usage. See the [Phase 8 financial rules, access and verification](docs/COMMERCIAL_PHASE8.md).

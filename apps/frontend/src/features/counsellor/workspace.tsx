@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { CommercialWorkspace } from "@/features/commercial/workspace";
+import { commercial, type Plan } from "@/features/commercial/client";
+import { useEffect, useState } from "react";
 import { ActionForm, Field, Pager, Resource, Select, Table, display, ist, localDate, text, useFilters, useMutation, useResource, type Mutation, type Page } from "@/features/crm/common";
 
 const base = "/workspace";
@@ -185,7 +187,7 @@ function StudentCase({ id, revision, operation }: { id: string; revision: number
       <h2>{fullName(data)}</h2><p>{data.city ?? "City pending"}{data.state ? `, ${data.state}` : ""} · Profile {data.profileCompletion}%</p>
       <div className="action-row">{data.user.emailVerified ? <a className="text-action" href={`mailto:${data.user.email}`}>{data.user.email}</a> : <p>No verified contact email.</p>}</div>
     </section>
-    <nav className="neet-tabs my-4" aria-label="Student case sections">{["Overview", "Academics", "Guidance", "Choice lists", "Applications", "Documents", "Appointments", "Activity"].map(name =>
+    <nav className="neet-tabs my-4" aria-label="Student case sections">{["Overview", "Academics", "Guidance", "Choice lists", "Applications", "Documents", "Appointments", "Packages", "Activity"].map(name =>
       <button type="button" key={name} aria-current={section === name ? "page" : undefined} onClick={() => setSection(name)}>{name}</button>)}</nav>
     {section === "Overview" && <section className="neet-panel"><h2>Case summary</h2>
       <p>{data.applications.length} applications · {data.applications.filter(item => item.status === "CONFIRMED").length} confirmed admissions · {data.documentRequirements.length} active checklist requests.</p>
@@ -208,6 +210,7 @@ function StudentCase({ id, revision, operation }: { id: string; revision: number
         <Table name={list.name} head={["Choice", "College", "Course", "Student notes"]} rows={list.choices.map(choice => ({ key: String(choice.position), cells: [choice.position + 1, choice.college.name, choice.course ?? "—", choice.notes ?? "—"] }))}/></details>)}</section>}
     {section === "Applications" && <Applications data={data} revision={revision} operation={operation}/>}
     {section === "Documents" && <Documents data={data} operation={operation}/>}
+    {section === "Packages" && <CommercialWorkspace role="counsellor" studentId={data.id}/>}
     {section === "Appointments" && <Appointments data={data} operation={operation}/>}
     {section === "Activity" && <section className="neet-panel"><h2>Case activity</h2><Table name="Case activity" head={["Record", "Type", "Created (IST)", "State"]} rows={data.counsellingEntries.map(row => ({
       key: row.id, cells: [row.title, kindLabels[row.kind], localDate(row.createdAt), row.archivedAt ? "Archived" : row.visible ? "Shared" : "Internal"],
@@ -332,10 +335,18 @@ function Documents({ data, operation }: { data: Case; operation: Mutation }) {
 }
 function Appointments({ data, operation }: { data: Case; operation: Mutation }) {
   const prefix = `${base}/students/${data.id}/appointments`;
+  const [packages, setPackages] = useState<Plan[]>([]);
+  useEffect(() => {
+    let active = true;
+    commercial<Plan[]>("counsellor", "/enrolments?studentId=" + encodeURIComponent(data.id))
+      .then(items => { if (active) setPackages(items.filter(item => item.enrolmentStatus === "ACTIVE")); }).catch(() => {});
+    return () => { active = false; };
+  }, [data.id]);
   return <section className="neet-panel"><h2>Appointments and attendance</h2>
     <ActionForm submit="Schedule appointment" busy={operation.busy} onSubmit={form => operation.send(prefix, "POST", {
-      ...scheduling(form), title: text(form, "title"),
-    }, "Appointment scheduled.")}><Field name="title" label="Appointment title"/><ScheduleFields/></ActionForm>
+      ...scheduling(form), title: text(form, "title"), packageId: text(form, "package") || undefined,
+    }, "Appointment scheduled.")}><Field name="title" label="Appointment title"/><ScheduleFields/>
+      <Select name="package" label="Reserve a package session (optional)" required={false} options={packages.map(item => ({ id: item.id, name: item.name }))}/></ActionForm>
     {data.crmMeetings.map(row => <details className="neet-disclosure my-3" key={row.id}><summary>{row.title} · {localDate(row.startsAt)} IST · {display(row.status)}</summary>
       {row.status === "SCHEDULED" && <>
         <ActionForm submit="Reschedule appointment" busy={operation.busy} onSubmit={form => operation.send(prefix + "/" + row.id, "PATCH", {

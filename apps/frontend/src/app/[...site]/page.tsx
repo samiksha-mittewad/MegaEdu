@@ -178,10 +178,12 @@ export default async function PageRoute({ params, searchParams }: Props) {
     </PublicFrame>;
   }
   if (kind === "contact" || kind === "appointments") {
+    const formQuery = (await searchParams).package;
+    const requestedPackage = kind === "appointments" && typeof formQuery === "string" && formQuery.length <= 80 && slugPattern.test(formQuery) ? formQuery : undefined;
     const site = await getPublicSite();
     return <PublicFrame title={extras[kind]} summary={kind === "appointments" ? "Send a request and the team will contact you to discuss availability." : "Speak to the admissions team in Akola, Maharashtra."}>
       <div className="publication-grid"><div className="publication-stack"><PublicContact content={site.content}/><p>Already working with an assigned counsellor?</p><Link href="/student/calendar">Open your student calendar</Link></div>
-        <Enquiry entryPoint={kind}/></div>
+        <Enquiry entryPoint={kind} initialMessage={requestedPackage ? "I would like to enquire about the " + requestedPackage + " counselling package." : undefined}/></div>
     </PublicFrame>;
   }
   if (["success-stories", "achievements", "gallery"].includes(kind)) {

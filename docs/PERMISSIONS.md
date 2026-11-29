@@ -46,3 +46,13 @@ For each new operation, declare the portal at registration, check permission bef
 ## Public website Phase 7
 
 Drafts, publication controls and enquiry aggregates require the admin portal. Writes enforce the configured frontend origin and publication records an audit event. Anonymous API reads expose only live content and verified directory fields. Website intake never exposes Lead contact details publicly. The existing student authorization boundary protects saved colleges.
+
+## Commercial operations
+
+| Role | Commercial access |
+| --- | --- |
+| Public | Published package descriptions, prices and terms |
+| Student | Own agreements, payment claims, authorized receipts, ledger, service reservation and support |
+| Assigned counsellor | Service entitlement details, use and scheduling. Financial records are outside counsellor access. |
+| Administrator | Package publication, enrolments, amendments, payment recording and verification, receipts, reporting and service reversals |
+| Super administrator | Administrator access plus verified refund recording, credits and write-offs |

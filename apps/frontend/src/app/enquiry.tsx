@@ -17,12 +17,12 @@ const schema = z.object({
 });
 type EnquiryValues = z.input<typeof schema>;
 
-export function Enquiry({ entryPoint = "home" }: { entryPoint?: "home" | "contact" | "appointments" }) {
+export function Enquiry({ entryPoint = "home", initialMessage }: { entryPoint?: "home" | "contact" | "appointments"; initialMessage?: string }) {
   const requestId = useRef<string | null>(null);
   const id = useId();
   const [reference, setReference] = useState("");
   const [error, setError] = useState("");
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<EnquiryValues>({ resolver: zodResolver(schema), mode: "onBlur", defaultValues: { exam: "", message: "", consent: false, company: "" } });
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<EnquiryValues>({ resolver: zodResolver(schema), mode: "onBlur", defaultValues: { exam: "", message: initialMessage ?? "", consent: false, company: "" } });
   function feedback(name: keyof EnquiryValues, hint?: string) {
     const errorMessage = errors[name]?.message;
     return {

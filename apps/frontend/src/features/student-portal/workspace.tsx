@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { CommercialWorkspace } from "@/features/commercial/workspace";
 import { ArrowRight, Bell, CalendarDays, Compass, FileCheck, GraduationCap } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { CollegePlanner } from "./college-planner";
@@ -9,7 +11,7 @@ import { displayStatus, request, safeWebsite, time, type Application, type Journ
 export const sectionTitles = {
   dashboard: "Overview", profile: "My profile", admissions: "Admission journey", colleges: "Explore colleges",
   shortlist: "Shortlist", choices: "Choice lists", documents: "Document vault", guidance: "Counselling",
-  calendar: "Calendar", notifications: "Notifications", resources: "Resources", settings: "Account settings",
+  packages: "My packages", calendar: "Calendar", notifications: "Notifications", resources: "Resources", settings: "Account settings",
 } as const;
 export type Section = keyof typeof sectionTitles;
 const labels: Record<string, [string, string]> = {
@@ -17,6 +19,9 @@ const labels: Record<string, [string, string]> = {
   APPLICATION_UPDATED: ["An application status has changed.", "admissions"],
   APPOINTMENT_CREATED: ["A counselling appointment has been scheduled.", "calendar"],
   APPOINTMENT_UPDATED: ["A counselling appointment has changed.", "calendar"],
+  COMMERCIAL_PLAN_UPDATED: ["Your counselling agreement was updated.", "packages"],
+  COMMERCIAL_PAYMENT_CONFIRMED: ["Your payment was verified. Your receipt is ready.", "packages"],
+  COMMERCIAL_REFUND_RECORDED: ["A verified refund was recorded.", "packages"],
   COUNSELLING_GUIDANCE: ["Your counsellor shared guidance.", "guidance"],
   DOCUMENT_REQUESTED: ["Your admissions team requested a document.", "documents"],
   OFFICIAL_DEADLINE: ["An official deadline is approaching.", "calendar"],
@@ -83,6 +88,7 @@ export function AdmissionWorkspace({ section, name }: { section: Section; name: 
     {section === "calendar" && data && <Calendar data={data} refresh={refresh} version={version} guidance={guidance.value ?? []}/>}
     {section === "notifications" && <Notifications version={version} refresh={refresh}/>}
     {(["colleges", "shortlist", "choices"] as const).map(area => section === area && <CollegePlanner key={area} section={area}/>)}
+    {section === "packages" && <CommercialWorkspace role="student"/>}
     {section === "resources" && <ResourceLibrary/>}
     {section === "settings" && profile.value && <section className="student-panel journey-stack">
       <h2>Verified account</h2><p>{profile.value.email}</p><div className="journey-actions"><Link href="/forgot-password">Reset password</Link><Link href="/student/profile">Update profile and contact preferences</Link></div>
@@ -360,6 +366,7 @@ function exportAgenda(events: { id: string; title: string; startsAt: string; dur
 }
 
 function Calendar({ data, refresh, version, guidance }: { data: Journey; refresh: () => void; version: number; guidance: GuidanceEntry[] }) {
+  const packageId = useSearchParams().get("package") ?? undefined;
   const deadlines = useRecord<OfficialDeadline[]>("/services/deadlines", version);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -372,7 +379,7 @@ function Calendar({ data, refresh, version, guidance }: { data: Journey; refresh
     const slotId = new FormData(event.currentTarget).get("slotId");
     setBusy(true);
     try {
-      await request("/appointments", "POST", { slotId, replaces: replaces || undefined });
+      await request("/appointments", "POST", { slotId, replaces: replaces || undefined, packageId });
       setStatus(replaces ? "Appointment rescheduled." : "Appointment booked.");
       setReplaces(""); refresh();
     } catch (error) { setStatus((error as Error).message); }
@@ -405,7 +412,7 @@ function Calendar({ data, refresh, version, guidance }: { data: Journey; refresh
   return <section className="student-panel journey-stack"><h2>My agenda</h2><p>Dates and times are shown in India Standard Time.</p>
     <div className="journey-actions"><label>Filter by month<input type="month" value={month} onChange={event => setMonth(event.target.value)}/></label>
       <button disabled={exportable.length === 0} onClick={() => exportAgenda(exportable)}>Export calendar</button></div>
-    <section className="journey-stack"><h3>Book counselling</h3>
+    <section className="journey-stack"><h3>Book counselling</h3>{packageId && <p>This booking will reserve one session from your selected package.</p>}
       {slots.error && <p role="alert">{slots.error} <button onClick={() => setSlotVersion(current => current + 1)}>Retry</button></p>}
       {slots.value?.length ? <form className="journey-stack" onSubmit={book}>
         <label>Appointment<select value={replaces} onChange={event => setReplaces(event.target.value)}>

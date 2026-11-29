@@ -1,3 +1,5 @@
+import { checkService } from "../commercial/ledger.js";
+import { CommercialError } from "../commercial/rules.js";
 import { documentRecord } from "./student-services.js";
 import { acceptInvitation } from "./invitation.js";
 import { Router, type Express, type Request, type Response } from "express";
@@ -75,6 +77,7 @@ export function mountStudentPortal(app: Express, db: PrismaClient, authorize: Po
       try {
         await handler(req, res, user);
       } catch (error) {
+        if (error instanceof CommercialError) { fail(res, error.status, error.message); return; }
         if (error instanceof z.ZodError) { fail(res, 422, "Check the supplied details and try again."); return; }
         if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2025", "P2002"].includes(error.code)) {
           fail(res, 409, "The record changed. Refresh and try again.");
@@ -253,7 +256,7 @@ export function mountStudentPortal(app: Express, db: PrismaClient, authorize: Po
     res.json(availability.filter(Boolean));
   }));
   router.post("/appointments", route(async (req, res, user) => {
-    const { slotId, replaces } = z.object({ slotId: id, replaces: id.optional() }).strict().parse(req.body);
+    const { slotId, replaces, packageId } = z.object({ slotId: id, replaces: id.optional(), packageId: id.optional() }).strict().parse(req.body);
     const result = await db.$transaction(async tx => {
       const profile = await tx.studentProfile.findUnique({ where: student(user.id), select: { id: true } });
       if (!profile) return "missing";
@@ -265,14 +268,20 @@ export function mountStudentPortal(app: Express, db: PrismaClient, authorize: Po
       if (!slot) return "unavailable";
       const current = replaces ? await tx.meeting.findFirst({ where: {
         id: replaces, studentId, type: "CRM_COUNSELLING", status: "SCHEDULED", startsAt: { gt: new Date() },
-      }, select: { id: true } }) : null;
+      }, select: { id: true, packageUsage: { select: { studentPlanId: true } } } }) : null;
       if (replaces && !current) return "missing";
       const { counsellorId, startsAt, durationMinutes, mode } = slot;
       if (await hasMeetingConflict(tx, { studentId, counsellorId, startsAt, durationMinutes, meetingId: current?.id })) return "unavailable";
+      const reservedPlan = current?.packageUsage?.studentPlanId;
+      if (reservedPlan && packageId && reservedPlan !== packageId) return "unavailable";
+      const studentPlanId = reservedPlan ?? packageId;
       if (current) await tx.meeting.update({ where: { id: current.id }, data: { status: "CANCELLED" } });
+      if (studentPlanId) await checkService(tx, { studentPlanId, studentId, startsAt,
+        endsAt: new Date(startsAt.getTime() + durationMinutes * 60_000), benefitKey: "session", quantity: 1 });
       const meeting = await tx.meeting.create({ data: {
         title: "Admission counselling", type: "CRM_COUNSELLING", studentId, counsellorId, startsAt, durationMinutes, mode,
         portalSlot: { connect: { id: slotId } },
+        packageUsage: studentPlanId ? { create: { studentPlanId, benefitKey: "session", quantity: 1, actorId: user.id } } : undefined,
       }, select: { id: true } });
       await tx.auditLog.create({ data: { actorId: user.id, action: "STUDENT_APPOINTMENT_BOOKED", resourceType: "Meeting", resourceId: meeting.id } });
       return meeting;
