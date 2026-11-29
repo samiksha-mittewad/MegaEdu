@@ -37,7 +37,7 @@ export async function verifyPayment(tx: Prisma.TransactionClient, paymentId: str
   const dualControl = process.env.FINANCE_DUAL_CONTROL === "true" || process.env.FINANCE_DUAL_CONTROL_METHODS?.split(",").map(method => method.trim()).includes(payment.method);
   if (dualControl && actorId === payment.recordedBy) throw conflict("A different administrator must verify this payment.");
   const ledger = await balance(tx, payment.studentPlanId);
-  if (["COMPLETED", "CANCELLED"].includes(ledger.plan.enrolmentStatus)) throw conflict("This agreement is closed to further collections.");
+  if (ledger.plan.enrolmentStatus === "CANCELLED") throw conflict("This agreement is closed to further collections.");
   const allocation = allocationsFor(payment.amountPaise, ledger.instalments);
   const [{ number }] = await tx.$queryRaw<{ number: bigint }[]>`SELECT nextval('"CommercialReceiptNumber"') AS number`;
   await tx.payment.update({ where: { id: payment.id }, data: { status: "CONFIRMED", verifiedAt: new Date(), verifiedBy: actorId, receiptNumber: number } });

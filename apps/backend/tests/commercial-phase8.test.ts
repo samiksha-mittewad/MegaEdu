@@ -142,4 +142,23 @@ describe.runIf(process.env.RUN_STUDENT_DB_TESTS === "1")("Phase 8 commercial led
     const report = await api.get(office + "/report").set(as("admin")).query(range).expect(200);
     expect([report.body.gross, report.body.refunds, report.body.net, report.body.outstanding]).toEqual([7500, 2000, 5500, 4000]);
   });
+
+  it("replays rejected claims and settles a refund balance after service completion", async () => {
+    const input = { requestKey: randomUUID(), amountPaise: 4000, method: "UPI", providerReference: slug + "-final", paidAt: new Date(Date.now() - 1000).toISOString() };
+    const submit = (data: typeof input) => api.post(portal + plan() + "/payments").set(as("student")).send(data);
+    const rejected = await submit(input).expect(201);
+    await api.post(office + "/payments/" + rejected.body.id + "/reject").set(as("admin")).send({ reason: "QA evidence mismatch" }).expect(204);
+    expect((await submit(input).expect(201)).body.id).toBe(rejected.body.id);
+    await submit({ ...input, providerReference: "other-reference" }).expect(409);
+    const accepted = await submit({ ...input, requestKey: randomUUID() }).expect(201);
+    const verify = (key: string) => api.post(office + "/payments/" + key + "/verify").set(as("admin")).send({ evidenceChecked: true });
+    await verify(accepted.body.id).expect(204);
+    await api.patch(office + plan() + "/status").set(as("admin")).send({ status: "COMPLETED" }).expect(204);
+    await api.post(office + "/refunds").set(as("super")).send({ paymentId: accepted.body.id, requestKey: randomUUID(), amountPaise: 250,
+      reference: slug + "-final-refund", reason: "QA returned collection", sent: true }).expect(201);
+    const repaid = await submit({ ...input, requestKey: randomUUID(), amountPaise: 250, providerReference: slug + "-repay" }).expect(201);
+    await verify(repaid.body.id).expect(204);
+    const detail = await api.get(portal + plan()).set(as("student")).expect(200);
+    expect([detail.body.status, detail.body.outstanding]).toEqual(["COMPLETED", 0]);
+  });
 });

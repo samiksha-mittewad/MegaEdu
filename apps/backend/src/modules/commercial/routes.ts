@@ -215,11 +215,23 @@ export function mountCommercial(app: Express, db: PrismaClient, authorize: Porta
     const providerReference = input.providerReference ? input.method + ":" + input.providerReference.toLowerCase() : null;
     const row = await serial(async tx => {
       const plan = await getPlan(tx, planId, self ? { userId: actor.id } : undefined);
-      if (["COMPLETED", "CANCELLED"].includes(plan.enrolmentStatus)) throw conflict("This agreement is closed to further payment submissions.");
-      const existing = await tx.payment.findUnique({ where: { requestKey: input.requestKey }, select: { id: true, studentPlanId: true, amountPaise: true, method: true, providerReference: true } });
+      const existing = await tx.payment.findUnique({ where: { requestKey: input.requestKey },
+        select: { id: true, studentPlanId: true, amountPaise: true, method: true, providerReference: true, paidAt: true, status: true } });
       if (existing) {
-        if (existing.studentPlanId !== planId || existing.amountPaise !== input.amountPaise || existing.method !== input.method || existing.providerReference !== providerReference) throw conflict("The request key is already used.");
+        if (existing.studentPlanId !== planId || existing.amountPaise !== input.amountPaise || existing.method !== input.method ||
+          +existing.paidAt !== +input.paidAt) throw conflict("The request key is already used.");
+        let originalReference = existing.providerReference;
+        if (existing.status === "REJECTED") {
+          const rejection = await tx.auditLog.findFirst({ where: { action: "COMMERCIAL_PAYMENT_REJECTED", resourceType: "Payment", resourceId: existing.id },
+            orderBy: { createdAt: "desc" }, select: { metadata: true } });
+          const metadata = z.object({ providerReference: z.string().nullable() }).safeParse(rejection?.metadata);
+          if (metadata.success) originalReference = metadata.data.providerReference;
+        }
+        if (originalReference !== providerReference) throw conflict("The request key is already used.");
         return { id: existing.id };
+      }
+      if (plan.enrolmentStatus === "CANCELLED" || (await balance(tx, planId)).outstanding <= 0) {
+        throw conflict("This agreement has no balance eligible for payment.");
       }
       const payment = await tx.payment.create({ data: {
         studentPlanId: planId, amountPaise: input.amountPaise, paidAt: input.paidAt, method: input.method,
@@ -240,12 +252,12 @@ export function mountCommercial(app: Express, db: PrismaClient, authorize: Porta
     } else {
       const { reason } = z.object({ reason: title }).strict().parse(req.body);
       await serial(async tx => {
-        const row = await tx.payment.findFirst({ where: { id: paymentId, studentPlan: commercial }, select: { status: true } });
+        const row = await tx.payment.findFirst({ where: { id: paymentId, studentPlan: commercial }, select: { status: true, providerReference: true } });
         if (!row) throw missing();
         if (row.status === "REJECTED") return;
         if (row.status !== "PENDING") throw conflict("Only pending submissions may be rejected.");
         await tx.payment.update({ where: { id: paymentId }, data: { status: "REJECTED", providerReference: null } });
-        await tx.auditLog.create({ data: { actorId: actor.id, action: "COMMERCIAL_PAYMENT_REJECTED", resourceType: "Payment", resourceId: paymentId, metadata: { reason } } });
+        await tx.auditLog.create({ data: { actorId: actor.id, action: "COMMERCIAL_PAYMENT_REJECTED", resourceType: "Payment", resourceId: paymentId, metadata: { reason, providerReference: row.providerReference } } });
       });
     }
     res.sendStatus(204);

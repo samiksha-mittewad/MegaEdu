@@ -52,3 +52,9 @@ This phase records verified offline activity. It does not transmit money. Gatewa
 - PostgreSQL regressions cover immutable pricing, exact rounding and schedules, payment and refund replay, receipt ownership, counsellor financial redaction, concurrent session reservation, cancellation and completion, credits, and package-filtered collections.
 - Production Chromium verified an approved public package, student claim, staff OTP, administrator payment verification and student PDF receipt download. Layouts were checked at 320, 390, 768, 1024 and 1440 CSS pixels.
 - All 13 migration SQL files applied with `psql` to disposable PostgreSQL 17. A separate upgrade fixture verified legacy package, agreement and payment values survived without promoting an old payment to a verified collection. Native Prisma deployment remains unverified due to HTTP 403 from its engine host. Tests used the temporary JavaScript client and PostgreSQL adapter described in the Phase 5 report.
+
+## Combined-branch fixes
+
+A retry with an unchanged payment request key returns the original record even after rejection. Rejection preserves the submitted reference in the restricted audit record and releases the reference for a new claim. After a completed agreement is refunded, a resulting outstanding balance can be settled without reactivating service entitlements. Package draft edits retain their original slug. Duplicate and new drafts can select a slug.
+
+Combined-branch verification passed all 35 backend and eight frontend tests, lint, type checks and both production builds. The full SQL migration chain applied to a fresh isolated PostgreSQL database. Production Chromium rechecked CMS publication and enquiry intake, counsellor case access, and the commercial verification and receipt flow.

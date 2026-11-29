@@ -109,7 +109,7 @@ function PackageEditor({ rows, run, busy }: { rows: PackageRow[]; run: Run; busy
         exclusions: value(form, "exclusions"), eligibility: value(form, "eligibility"), appointmentBenefits: value(form, "appointmentBenefits"),
         terms: value(form, "terms"), termsVersion: value(form, "termsVersion"), public: form.has("public"), order: Number(value(form, "order")),
       }), "Package draft saved.")}>
-        <div className="form-grid"><Field name="name" label="Package name" value={data?.name}/><Field name="slug" label="URL slug" value={edit.duplicate ? "" : data?.slug}/>
+        <div className="form-grid"><Field name="name" label="Package name" value={data?.name}/><label className="field-label">URL slug<input className="field" name="slug" required readOnly={!!data && !edit.duplicate} defaultValue={edit.duplicate ? "" : data?.slug}/></label>
           <Field name="category" label="Category" value={data?.category}/><Field name="stream" label="Streams" value={data?.stream}/>
           <Field name="year" type="number" label="Admission year" required={false} value={data?.year?.toString()}/>
           <Field name="price" label="Base price (INR)" value={data ? String(data.pricePaise / 100) : undefined}/>
@@ -209,7 +209,7 @@ function PlanDetail({ role, id, revision, run, busy, superAdmin }: { role: Role;
         </details>}
       </article>)}
       {!item.payments?.length && <p>No payments recorded.</p>}
-      {!["COMPLETED", "CANCELLED"].includes(item.status) && <details><summary>{role === "admin" ? "Record offline collection" : "Submit payment for verification"}</summary>
+      {item.status !== "CANCELLED" && (item.outstanding ?? 0) > 0 && <details><summary>{role === "admin" ? "Record offline collection" : "Submit payment for verification"}</summary>
         <Form label="Submit payment details" busy={busy} onSubmit={(form, requestKey) => void run(() => commercial(role, path + "/payments", "POST", {
           requestKey, amountPaise: paise(value(form, "amount")), method: value(form, "method"), paidAt: ist(value(form, "paidAt")),
           providerReference: value(form, "reference") || undefined,
