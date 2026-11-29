@@ -25,7 +25,7 @@ const applicationFields = { id: true, cycle: true, status: true, confirmedAt: tr
   college: { select: { id: true, name: true } }, course: { select: { name: true } } } as const;
 const meetingFields = { id: true, title: true, startsAt: true, durationMinutes: true, mode: true, status: true,
   externalUrl: true, counsellor: { select: { displayName: true } } } as const;
-const documentsFields = { ...documentRecord,
+const documentsFields = { ...documentRecord, studentFeedback: true,
   type: { select: { name: true } } } as const;
 const choiceInclude = { choices: { orderBy: { position: "asc" }, include: { college: { select: collegeFields } } } } as const;
 const choiceInput = z.object({ name: title, choices: z.array(z.object({ collegeId: id, course: text, notes: z.string().trim().max(500) }).strict()).max(50) }).strict();
@@ -296,7 +296,7 @@ export function mountStudentPortal(app: Express, db: PrismaClient, authorize: Po
   }));
 
   const visibleNotification = (userId: string): Prisma.StudentNotificationWhereInput => ({
-    student: student(userId), OR: [{ deadlineId: null }, { deadline: { publishedAt: { not: null } } }],
+    student: student(userId), counsellorAssignmentId: null, OR: [{ deadlineId: null }, { deadline: { publishedAt: { not: null } } }],
   });
   router.get("/notifications/unread", route(async (_req, res, user) => {
     await ensureProfile(user);

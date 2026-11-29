@@ -116,6 +116,7 @@ model TwoFactor {
 }
 
 model StudentProfile {
+  counsellingEntries CounsellingEntry[]
   portalDraft Json?
   onboardingCompletedAt DateTime?
   documentRequirements StudentDocumentRequirement[]
@@ -158,6 +159,8 @@ model CounsellorProfile {
 }
 
 model CounsellorAssignment {
+  notifications StudentNotification[]
+  counsellingEntries CounsellingEntry[]
   sharedChoiceLists StudentChoiceList[]
   id String @id @default(cuid())
   studentId String
@@ -214,6 +217,7 @@ model Payment {
 }
 
 model College {
+  counsellingEntries CounsellingEntry[]
   choices StudentChoice[]
   crmApplications CrmApplication[]
   id              String         @id @default(cuid())
@@ -250,6 +254,7 @@ model DocumentType {
 }
 
 model StudentDocument {
+  studentFeedback String?
   requirementId String?
   requirement StudentDocumentRequirement? @relation(fields: [requirementId], references: [id], onDelete: Cascade)
   replacesId String? @unique
@@ -273,6 +278,7 @@ model StudentDocument {
 }
 
 model Meeting {
+  counsellingEntries CounsellingEntry[]
   portalSlot StudentAppointmentSlot?
   studentId String?
   student StudentProfile? @relation(fields: [studentId], references: [id], onDelete: SetNull)
@@ -477,6 +483,7 @@ model StudentReminder {
 }
 
 model StudentChoiceList {
+  counsellingEntries CounsellingEntry[]
   sharedAssignmentId String?
   sharedAssignment CounsellorAssignment? @relation(fields: [sharedAssignmentId], references: [id], onDelete: SetNull)
   @@index([sharedAssignmentId])
@@ -501,6 +508,9 @@ model StudentChoice {
 
 
 model StudentNotification {
+  counsellorAssignmentId String?
+  counsellorAssignment CounsellorAssignment? @relation(fields: [counsellorAssignmentId], references: [id], onDelete: Cascade)
+  @@index([counsellorAssignmentId, readAt])
   deadlineId String?
   deadline StudentOfficialDeadline? @relation(fields: [deadlineId], references: [id], onDelete: Cascade)
   @@unique([studentId, deadlineId])
@@ -559,5 +569,49 @@ model StudentOfficialDeadline {
   sourceUrl String
   dueAt DateTime
   publishedAt DateTime?
+  notifications StudentNotification[]
   @@index([publishedAt, dueAt])
+}
+
+
+enum CounsellingEntryKind {
+  NOTE
+  SESSION
+  PLAN
+  TASK
+  RECOMMENDATION
+  PREFERENCE_PROPOSAL
+}
+
+model CounsellingEntry {
+  id String @id @default(cuid())
+  kind CounsellingEntryKind
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assignmentId String?
+  assignment CounsellorAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  meetingId String?
+  meeting Meeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  collegeId String?
+  college College? @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  choiceListId String?
+  choiceList StudentChoiceList? @relation(fields: [choiceListId], references: [id], onDelete: SetNull)
+  parentId String?
+  parent CounsellingEntry? @relation("CounsellingPlanTasks", fields: [parentId], references: [id], onDelete: Cascade)
+  tasks CounsellingEntry[] @relation("CounsellingPlanTasks")
+  title String
+  body String
+  details Json?
+  visible Boolean @default(false)
+  studentOwned Boolean @default(false)
+  priority String @default("NORMAL")
+  dueAt DateTime?
+  completedAt DateTime?
+  response String?
+  archivedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([studentId, kind, createdAt])
+  @@index([assignmentId, kind, dueAt])
+  @@index([parentId])
 }

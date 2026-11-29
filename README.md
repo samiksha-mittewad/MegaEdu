@@ -45,3 +45,7 @@ Sign in at `/admin/login` and open `/admin/crm`. Counsellors use `/counsellor/cr
 ## Student portal
 
 After onboarding a local database with the checked-in migrations, open `/student/dashboard` with a verified student account. See the [student guide](docs/STUDENT_USER_GUIDE.md) and [student API contracts](docs/STUDENT_API_CONTRACTS.md). To run the Phase 5 database tests, use a migrated isolated database and set `RUN_STUDENT_DB_TESTS=1` alongside the existing integration suite flags.
+
+## Counsellor workspace
+
+Sign in with staff OTP and open `/counsellor/dashboard`. Assign student cases through admin CRM before using the case workspace. See [Phase 6 counsellor workflows and API](docs/COUNSELLOR_PHASE6.md). The Phase 6 integration checks use the existing `RUN_STUDENT_DB_TESTS=1` flag.

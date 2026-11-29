@@ -31,3 +31,14 @@ For each new operation, declare the portal at registration, check permission bef
 | PDF download | Own files | Existing permissions | Existing authorized download |
 | Booking availability | Published times for active assigned counsellor | Existing CRM scopes | Publish and withdraw unclaimed slots |
 | Callback | Submit with consent | Existing assigned lead queue | Existing lead management |
+
+## Counsellor Phase 6
+
+| Record | Access |
+| --- | --- |
+| Case and private PDF | Verified staff account with the active student assignment. PDF access is audited. |
+| Internal notes and structured session fields | Authoring assignment scope. Student endpoints omit these fields. |
+| Shared guidance and personal task completion | Only the owning student; completion applies to explicitly student-owned tasks. |
+| Preference changes | Counsellor proposes on a shared active-assignment list. Only the owner can apply a current proposal. |
+| Appointment and checklist operations | Active assignment. Final document verification and admission confirmation stay admin-controlled. |
+| Staff notifications | Exact active assignment; separate from the student inbox. |

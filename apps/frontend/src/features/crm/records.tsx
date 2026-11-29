@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { DocumentChecklist } from "./student-services";
 import { useState } from "react";
 import { ActionForm, Field, Filters, Pager, Resource, Select, Table, counsellorOptions, display, fields, ist, localDate, nextApplication, studentName, text, useFilters, useResource, type Mutation, type OfficeOptions, type Option, type Page, type Portal, type Student } from "./common";
@@ -27,7 +28,7 @@ export function Students({portal,revision,operation,office}:Context) {
   const resource=useResource<Page<Student>>(portal,"/students?"+controls.params,revision);
   return <><Filters controls={controls} placeholder="Find a student profile"/><Resource value={resource}>{data=><>
     <Table name="Student assignments" head={portal==="admin"?["Student","Academics","Location","Counsellor","Manage"]:["Student","Academics","Location","Counsellor"]} rows={data.items.map(row=>({
-      key:row.id,cells:[studentName(row),[row.examName,row.marksPercent==null?null:row.marksPercent+"%"].filter(Boolean).join(" · ")||"—",[row.city,row.state].filter(Boolean).join(", ")||"—",row.assignments?.map(link=>link.counsellor.displayName).join(", ")||"Unassigned",...(portal==="admin"?[
+      key:row.id,cells:[portal==="counsellor"?<Link key="case" className="text-action" href={`/counsellor/students/${row.id}`}>{studentName(row)}</Link>:studentName(row),[row.examName,row.marksPercent==null?null:row.marksPercent+"%"].filter(Boolean).join(" · ")||"—",[row.city,row.state].filter(Boolean).join(", ")||"—",row.assignments?.map(link=>link.counsellor.displayName).join(", ")||"Unassigned",...(portal==="admin"?[
         <div key="manage" className="space-y-2"><details><summary>Assign counsellor</summary><ActionForm submit="Update assignment" busy={operation.busy} onSubmit={form=>operation.send("/students/"+row.id+"/assignment","PUT",{counsellorId:text(form,"counsellor")||null},"Student assignment updated.")}>
           <Select name="counsellor" label={`Counsellor for ${studentName(row)}`} options={counsellorOptions(office)} required={false} value={row.assignments?.[0]?.counsellor.id}/>
         </ActionForm></details><details><summary>Edit academic record</summary>

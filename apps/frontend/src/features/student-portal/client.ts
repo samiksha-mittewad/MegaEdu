@@ -35,6 +35,6 @@ export function safeWebsite(value: string | null) {
 
 export type DocumentEntry = {
   id: string; originalName: string; status: string; createdAt: string; requirementId: string | null;
-  replacesId: string | null; replacement: { id: string } | null;
+  replacesId: string | null; studentFeedback?: string | null; replacement: { id: string } | null;
 };
 export type OfficialDeadline = { id: string; title: string; authority: string; sourceUrl: string; dueAt: string };

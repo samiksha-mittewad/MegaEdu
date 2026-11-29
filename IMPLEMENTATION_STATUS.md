@@ -71,3 +71,9 @@ The follow-up adds staff-issued document checklists and linked replacements, ass
 Verified course and fee coverage, privacy and retention policy, age and guardian rules, and native Prisma deployment verification remain release requirements. Phase 3.1 official NEET coverage stays deferred.
 
 See the [Phase 5 architecture and audit](docs/STUDENT_PORTAL_ARCHITECTURE.md) and [verification report](docs/PHASE_5_TEST_REPORT.md).
+
+## Phase 6 counsellor workspace
+
+The counsellor dashboard and assigned-case workspace now provide counselling notes and sessions, student-visible guidance and action tasks, verified college recommendations, choice-order proposals, document requests and feedback, appointment management, discrete availability, and assignment-scoped notifications. The student portal uses the same records for guidance, task actions, documents and calendar. The CRM records counselling activity and keeps final verification and admission confirmation admin-controlled.
+
+See the [Phase 6 audit, API and remaining scope](docs/COUNSELLOR_PHASE6.md).

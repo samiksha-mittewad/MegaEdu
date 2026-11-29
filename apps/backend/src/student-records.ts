@@ -30,6 +30,7 @@ export function mountStudentRecords(app: Express, db: PrismaClient, authorize: P
   };
   router.use("/admin", requirePortal("admin"));
   router.use("/student", requirePortal("student"));
+  router.use("/counsellor", requirePortal("counsellor"));
   router.get("/admin/students", async (req, res) => {
     const parsed = filters.safeParse(req.query);
     if (!parsed.success) return void res.sendStatus(422);
@@ -118,10 +119,15 @@ export function mountStudentRecords(app: Express, db: PrismaClient, authorize: P
   router.post("/student/documents", pdf, uploadDocument("general"));
   router.post("/student/requirements/:id/upload", pdf, uploadDocument("requirement"));
   router.post("/student/documents/:id/replace", pdf, uploadDocument("replacement"));
-  const download = (scope: "admin" | "student"): RequestHandler => async (req, res, next) => {
+  const download = (scope: "admin" | "student" | "counsellor"): RequestHandler => async (req, res, next) => {
     if (typeof req.params.id !== "string") return void res.sendStatus(404);
-    const doc = await db.studentDocument.findFirst({ where: { id: req.params.id, ...(scope === "student" ? { student: { userId: res.locals.user.id } } : {}) } });
+    const userId = res.locals.user.id;
+    const student = scope === "student" ? { userId } : scope === "counsellor" ? {
+      assignments: { some: { endedAt: null, counsellor: { userId, active: true } } },
+    } : undefined;
+    const doc = await db.studentDocument.findFirst({ where: { id: req.params.id, student } });
     if (!doc || !/^[a-f0-9-]{36}\.pdf$/.test(doc.objectKey)) return void res.sendStatus(404);
+    if (scope === "counsellor") await db.auditLog.create({ data: { actorId: userId, action: "COUNSELLING_DOCUMENT_ACCESSED", resourceType: "StudentDocument", resourceId: doc.id } });
     res.set("X-Content-Type-Options", "nosniff");
     res.download(doc.objectKey, doc.originalName, { root: storage, dotfiles: "allow" }, error => {
       if (!error) return;
@@ -135,4 +141,5 @@ export function mountStudentRecords(app: Express, db: PrismaClient, authorize: P
   };
   router.get("/admin/documents/:id", download("admin"));
   router.get("/student/documents/:id", download("student"));
+  router.get("/counsellor/documents/:id", download("counsellor"));
 }

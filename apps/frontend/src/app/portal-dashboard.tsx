@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { Brand, MobileNavigation } from "./ui/navigation";
-import { AssignedStudents } from "./ui/assigned-students";
+import { CounsellorWorkspace } from "@/features/counsellor/workspace";
 import { Logout } from "./portal-logout";
 import { StudentWorkspace } from "./student/student-workspace";
 import { AdminWorkspace } from "./admin/admin-workspace";
@@ -15,7 +15,7 @@ import { StudentResults } from "./student/student-results";
 
 export type Portal = "student" | "admin" | "counsellor";
 
-export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false, studentSection }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean; studentSection?: Section }) {
+export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false, studentSection, assignedStudent }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean; studentSection?: Section; assignedStudent?: string }) {
   const cookie = (await headers()).get("cookie") ?? "";
   const login = portal === "student" ? "/login" : "/admin/login";
   const origin = process.env.API_URL ?? "http://127.0.0.1:4000";
@@ -47,7 +47,7 @@ export async function PortalDashboard({ portal, profile = false, results = false
     <aside className="counsellor-rail"><Brand/><nav aria-label="Counsellor navigation">{navigation}</nav></aside>
     <main className="counsellor-main" id="counsellor-content" tabIndex={-1}>
       <header className="counsellor-top"><div className="flex items-center gap-3"><MobileNavigation title="Counsellor menu"><nav className="drawer-links" aria-label="Counsellor navigation">{navigation}</nav></MobileNavigation><b>Counsellor workspace</b></div></header>
-      <div className="counsellor-content">{crm?<CrmWorkspace portal="counsellor"/>:<><h1>Counsellor overview</h1><p>Welcome, {data.name}. Review the students currently assigned to you.</p><div className="mt-5"><AssignedStudents assignments={data.assigned}/></div></>}</div>
+      <div className="counsellor-content">{crm ? <CrmWorkspace portal="counsellor"/> : <CounsellorWorkspace studentId={assignedStudent}/>}</div>
     </main>
   </div>;
 }

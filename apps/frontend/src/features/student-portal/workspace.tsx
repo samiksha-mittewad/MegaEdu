@@ -17,10 +17,17 @@ const labels: Record<string, [string, string]> = {
   APPLICATION_UPDATED: ["An application status has changed.", "admissions"],
   APPOINTMENT_CREATED: ["A counselling appointment has been scheduled.", "calendar"],
   APPOINTMENT_UPDATED: ["A counselling appointment has changed.", "calendar"],
+  COUNSELLING_GUIDANCE: ["Your counsellor shared guidance.", "guidance"],
   DOCUMENT_REQUESTED: ["Your admissions team requested a document.", "documents"],
   OFFICIAL_DEADLINE: ["An official deadline is approaching.", "calendar"],
   DOCUMENT_UPDATED: ["A document review status has changed.", "documents"],
   COUNSELLOR_ASSIGNED: ["A counsellor has been assigned.", "guidance"],
+};
+type GuidanceEntry = {
+  id: string; kind: string; title: string; body: string; priority: string; studentOwned: boolean;
+  dueAt: string | null; completedAt: string | null; response: string | null; order: number[] | null;
+  plan: { year: number; courses?: string; locations?: string; routes?: string } | null;
+  college: { id: string; name: string; city: string; state: string; officialWebsite: string | null } | null;
 };
 type Notification = { id: string; kind: string; createdAt: string; readAt: string | null; deadline?: OfficialDeadline | null };
 
@@ -49,6 +56,7 @@ export function AdmissionWorkspace({ section, name }: { section: Section; name: 
   const refresh = () => setVersion(current => current + 1);
   const needsJourney = ["dashboard", "admissions", "documents", "guidance", "calendar"].includes(section);
   const journey = useRecord<Journey>(needsJourney ? "/journey" : undefined, version);
+  const guidance = useRecord<GuidanceEntry[]>(["dashboard", "admissions", "guidance", "calendar"].includes(section) ? "/guidance/entries" : undefined, version);
   const profile = useRecord<ProfileResponse>(section === "profile" || section === "settings" ? "/profile" : undefined, version);
   useEffect(() => {
     const recheck = () => setVersion(current => current + 1);
@@ -66,11 +74,13 @@ export function AdmissionWorkspace({ section, name }: { section: Section; name: 
     {failed && <div role="alert" className="student-panel">{failed} <button onClick={refresh}>Retry</button></div>}
     {((needsJourney && !data) || (["profile", "settings"].includes(section) && !profile.value)) && !failed && <p role="status">Loading your workspace…</p>}
     {section === "profile" && profile.value && <ProfileForm initial={profile.value} refresh={refresh}/>}
-    {section === "dashboard" && data && <Overview data={data}/>}
+    {guidance.error && <p role="alert">{guidance.error} <button onClick={refresh}>Retry guidance</button></p>}
+    {section === "dashboard" && data && <Overview data={data} hasTasks={Boolean(guidance.value?.some(entry => entry.kind === "TASK" && !entry.completedAt))}/>}
     {section === "admissions" && data && <Applications data={data}/>}
     {section === "documents" && data && <Documents data={data} refresh={refresh} version={version}/>}
     {section === "guidance" && data && <Guidance data={data}/>}
-    {section === "calendar" && data && <Calendar data={data} refresh={refresh} version={version}/>}
+    {["guidance", "admissions"].includes(section) && guidance.value && <SharedGuidance entries={guidance.value} refresh={refresh}/>}
+    {section === "calendar" && data && <Calendar data={data} refresh={refresh} version={version} guidance={guidance.value ?? []}/>}
     {section === "notifications" && <Notifications version={version} refresh={refresh}/>}
     {(["colleges", "shortlist", "choices"] as const).map(area => section === area && <CollegePlanner key={area} section={area}/>)}
     {section === "resources" && <ResourceLibrary/>}
@@ -102,10 +112,11 @@ function InvitationForm() {
   </form>;
 }
 
-function Overview({ data }: { data: Journey }) {
+function Overview({ data, hasTasks }: { data: Journey; hasTasks: boolean }) {
   const needsDocument = data.documents.some(doc => !doc.replacement && ["REPLACEMENT_REQUESTED", "REJECTED"].includes(doc.status));
   const appointment = data.meetings.filter(item => item.status === "SCHEDULED" && Date.parse(item.startsAt) > Date.parse(data.asOf)).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
   const actions = [
+    ...(hasTasks ? [["Review your counselling tasks", "guidance"]] : []),
     ...(needsDocument ? [["Review document feedback", "documents"]] : []),
     ...(!data.profile?.onboardingCompletedAt ? [["Complete your profile", "profile"]] : []),
     ...(appointment ? [["Prepare for counselling", "calendar"]] : []),
@@ -213,7 +224,7 @@ function Documents({ data, refresh, version }: { data: Journey; refresh: () => v
       <UploadPdf path="/documents" label="Upload an additional PDF" refresh={refresh}/>
       {!data.documents.length && <p>No documents have been uploaded.</p>}
       {data.documents.map(document => <article key={document.id} className="journey-record">
-        <div><h3>{document.originalName}</h3><p>{document.type.name} · {document.replacement ? "Superseded" : displayStatus(document.status)}{document.replacesId ? " · Replacement" : ""}</p></div>
+        <div><h3>{document.originalName}</h3><p>{document.type.name} · {document.replacement ? "Superseded" : displayStatus(document.status)}{document.replacesId ? " · Replacement" : ""}</p>{document.studentFeedback && <p>{document.studentFeedback}</p>}</div>
         <a href={`${recordsPath}/documents/${document.id}`}>Download PDF</a>
         {!document.requirementId && needsReplacement(document) && <UploadPdf path={`/documents/${document.id}/replace`} label="Upload replacement PDF" refresh={refresh}/>}
       </article>)}
@@ -244,6 +255,44 @@ function ResourceLibrary() {
     {result && result.total > 20 && <div className="journey-actions"><button disabled={page <= 1 || result.page !== page} onClick={() => setPage(page - 1)}>Previous</button>
       <span>Page {page}</span><button disabled={page * 20 >= result.total || result.page !== page} onClick={() => setPage(page + 1)}>Next</button></div>}
   </>;
+}
+
+function SharedGuidance({ entries, refresh }: { entries: GuidanceEntry[]; refresh: () => void }) {
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function act(path: string, method: string, data: object, success: string) {
+    setBusy(true);
+    try { await request(path, method, data); refresh(); setStatus(success); }
+    catch (error) { setStatus((error as Error).message); }
+    finally { setBusy(false); }
+  }
+  return <section className="student-panel journey-stack"><h2>Guidance shared with you</h2>
+    {!entries.length && <p>Your counsellor has not shared a plan or guidance yet.</p>}
+    {entries.map(item => <article key={item.id} className="journey-stack">
+      <div><p className="student-label">{displayStatus(item.kind)}</p><h3>{item.title}</h3><p className="whitespace-pre-wrap">{item.body}</p>
+        {item.plan && <p>{[item.plan.year, item.plan.courses, item.plan.locations, item.plan.routes].filter(Boolean).join(" · ")}</p>}
+        {item.order && <p>Suggested choice order: {item.order.join(", ")}. <Link href="/student/choices">Review my current list</Link></p>}
+        {item.dueAt && <p>Due {time(item.dueAt)} IST</p>}{item.completedAt && <p>Completed</p>}
+        {item.response && <p>Your response · {displayStatus(item.response)}</p>}
+        {item.kind === "TASK" && !item.studentOwned && <p>Managed by your counselling team.</p>}
+        {item.college && <p>{item.college.name} · {item.college.city}, {item.college.state}</p>}
+      </div>
+      <div className="journey-actions">
+        {item.college && <><a href={safeWebsite(item.college.officialWebsite)}>College website</a><button disabled={busy} onClick={() => void act(
+          "/shortlist/" + item.college?.id, "PUT", {}, "College saved to your shortlist.",
+        )}>Save to shortlist</button></>}
+        {item.kind === "TASK" && item.studentOwned && !item.completedAt && <button disabled={busy} onClick={() => void act(
+          "/guidance/entries/" + item.id, "PATCH", { action: "complete" }, "Task completed.",
+        )}>Complete task</button>}
+        {["RECOMMENDATION", "PREFERENCE_PROPOSAL"].includes(item.kind) && item.response !== "accepted" &&
+          [[item.order ? "accepted" : "interested", item.order ? "Accept and apply order" : "Interested"], ["declined", "Decline"], ["discuss", "Discuss with counsellor"]].map(([action, label]) =>
+          <button key={action} disabled={busy} aria-pressed={item.response === action} onClick={() => void act(
+            "/guidance/entries/" + item.id, "PATCH", { action }, "Response saved.",
+          )}>{label}</button>)}
+      </div>
+    </article>)}
+    {status && <p role="status">{status}</p>}
+  </section>;
 }
 
 function Guidance({ data }: { data: Journey }) {
@@ -310,7 +359,7 @@ function exportAgenda(events: { id: string; title: string; startsAt: string; dur
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function Calendar({ data, refresh, version }: { data: Journey; refresh: () => void; version: number }) {
+function Calendar({ data, refresh, version, guidance }: { data: Journey; refresh: () => void; version: number; guidance: GuidanceEntry[] }) {
   const deadlines = useRecord<OfficialDeadline[]>("/services/deadlines", version);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -340,6 +389,8 @@ function Calendar({ data, refresh, version }: { data: Journey; refresh: () => vo
   }
   const entries = [
     ...data.meetings.map(meeting => ({ ...meeting, kind: "meeting" as const })),
+    ...guidance.flatMap(entry => entry.kind === "TASK" && entry.dueAt && !entry.completedAt
+      ? [{ id: entry.id, title: entry.title, startsAt: entry.dueAt, kind: "task" as const }] : []),
     ...data.reminders.map(reminder => ({ ...reminder, kind: "reminder" as const })),
     ...(deadlines.value ?? []).map(deadline => ({ ...deadline, kind: "deadline" as const, startsAt: deadline.dueAt })),
   ].filter(entry => !month || new Date(entry.startsAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" }).startsWith(month))
@@ -370,7 +421,8 @@ function Calendar({ data, refresh, version }: { data: Journey; refresh: () => vo
     {deadlines.error && <p role="alert">Official deadlines could not be loaded. <button onClick={refresh}>Retry</button></p>}
     {entries.length === 0 && <p>No appointments, deadlines or reminders for this view.</p>}
     {entries.map(entry => <article className="journey-record" key={`${entry.kind}-${entry.id}`}><div><h3>{entry.title}</h3>
-      <p>{time(entry.startsAt)} IST · {entry.kind === "deadline" ? `Official deadline · ${entry.authority}` : entry.kind === "reminder" ? "Personal reminder" : `${displayStatus(entry.mode)} · ${displayStatus(entry.status)} · ${entry.durationMinutes} min`}</p>
+      <p>{time(entry.startsAt)} IST · {entry.kind === "deadline" ? `Official deadline · ${entry.authority}` : entry.kind === "reminder" ? "Personal reminder" : entry.kind === "task" ? "Counselling task" : `${displayStatus(entry.mode)} · ${displayStatus(entry.status)} · ${entry.durationMinutes} min`}</p>
+      {entry.kind === "task" && <Link href="/student/guidance">View counselling guidance</Link>}
       {entry.kind === "deadline" && <a href={safeWebsite(entry.sourceUrl)}>View official source</a>}
       {entry.kind === "meeting" && entry.counsellor && <p>{entry.counsellor.displayName}</p>}
       {entry.kind === "meeting" && entry.status === "SCHEDULED" && safeWebsite(entry.externalUrl) && <a href={safeWebsite(entry.externalUrl)}>Open meeting link</a>}</div>
