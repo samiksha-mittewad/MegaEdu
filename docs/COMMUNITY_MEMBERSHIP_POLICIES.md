@@ -1,0 +1,3 @@
+# Community membership
+
+Public discovery contains approved descriptions, category and slug. Registration and discussion require a verified student account and active membership. An open community grants access after guidelines acknowledgement. Approval communities retain the student's acknowledged request for an administrator to approve. Invitation-only groups are listed to invited or active members. Acceptance requires the student's acknowledgement. Administrators can suspend, reject, remove and archive. The backend rechecks any configured admission year and active package eligibility when accessing the feed or its actions.

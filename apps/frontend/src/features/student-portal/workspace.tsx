@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { EngagementWorkspace, ResourceBookmark } from "@/features/engagement/workspace";
 import { useSearchParams } from "next/navigation";
 import { CommercialWorkspace } from "@/features/commercial/workspace";
 import { ArrowRight, Bell, CalendarDays, Compass, FileCheck, GraduationCap } from "lucide-react";
@@ -11,7 +12,7 @@ import { displayStatus, request, safeWebsite, time, type Application, type Journ
 export const sectionTitles = {
   dashboard: "Overview", profile: "My profile", admissions: "Admission journey", colleges: "Explore colleges",
   shortlist: "Shortlist", choices: "Choice lists", documents: "Document vault", guidance: "Counselling",
-  packages: "My packages", calendar: "Calendar", notifications: "Notifications", resources: "Resources", settings: "Account settings",
+  community: "Student community", packages: "My packages", calendar: "Calendar", notifications: "Notifications", resources: "Resources", settings: "Account settings",
 } as const;
 export type Section = keyof typeof sectionTitles;
 const labels: Record<string, [string, string]> = {
@@ -19,6 +20,11 @@ const labels: Record<string, [string, string]> = {
   APPLICATION_UPDATED: ["An application status has changed.", "admissions"],
   APPOINTMENT_CREATED: ["A counselling appointment has been scheduled.", "calendar"],
   APPOINTMENT_UPDATED: ["A counselling appointment has changed.", "calendar"],
+  ENGAGEMENT_MESSAGE: ["A new message is waiting in your communication centre.", "community?tab=messages"],
+  ENGAGEMENT_ANSWER: ["Your counsellor answered your question.", "community?tab=messages"],
+  ENGAGEMENT_ANNOUNCEMENT: ["There is a new educational announcement.", "community?tab=announcements"],
+  ENGAGEMENT_EVENT_REMINDER: ["Your educational event is coming up.", "community?tab=events"],
+  ENGAGEMENT_SUPPORT: ["Your support ticket was updated.", "community?tab=support"],
   COMMERCIAL_PLAN_UPDATED: ["Your counselling agreement was updated.", "packages"],
   COMMERCIAL_PAYMENT_CONFIRMED: ["Your payment was verified. Your receipt is ready.", "packages"],
   COMMERCIAL_REFUND_RECORDED: ["A verified refund was recorded.", "packages"],
@@ -89,6 +95,7 @@ export function AdmissionWorkspace({ section, name }: { section: Section; name: 
     {section === "notifications" && <Notifications version={version} refresh={refresh}/>}
     {(["colleges", "shortlist", "choices"] as const).map(area => section === area && <CollegePlanner key={area} section={area}/>)}
     {section === "packages" && <CommercialWorkspace role="student"/>}
+    {section === "community" && <EngagementWorkspace role="student"/>}
     {section === "resources" && <ResourceLibrary/>}
     {section === "settings" && profile.value && <section className="student-panel journey-stack">
       <h2>Verified account</h2><p>{profile.value.email}</p><div className="journey-actions"><Link href="/forgot-password">Reset password</Link><Link href="/student/profile">Update profile and contact preferences</Link></div>
@@ -256,7 +263,7 @@ function ResourceLibrary() {
     {result?.items.length === 0 && <p>No approved resources match this search.</p>}
     <div className="journey-columns">{result?.items.map(resource => <article key={resource.id} className="student-panel journey-stack">
       <p className="student-label">{resource.category}</p><h2>{resource.title}</h2><p>{resource.summary}</p>
-      <a href={safeWebsite(resource.sourceUrl)} aria-label={`Read source for ${resource.title}`}>Read source</a>
+      <a href={safeWebsite(resource.sourceUrl)} aria-label={`Read source for ${resource.title}`}>Read source</a><ResourceBookmark resourceId={resource.id}/>
     </article>)}</div>
     {result && result.total > 20 && <div className="journey-actions"><button disabled={page <= 1 || result.page !== page} onClick={() => setPage(page - 1)}>Previous</button>
       <span>Page {page}</span><button disabled={page * 20 >= result.total || result.page !== page} onClick={() => setPage(page + 1)}>Next</button></div>}

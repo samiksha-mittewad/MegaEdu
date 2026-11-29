@@ -116,6 +116,11 @@ model TwoFactor {
 }
 
 model StudentProfile {
+  memberships CommunityMembership[]
+  eventRegistrations EventRegistration[]
+  resourceBookmarks ResourceBookmark[]
+  supportTickets HelpTicket[]
+  optionalEngagement Boolean @default(true)
   counsellingEntries CounsellingEntry[]
   portalDraft Json?
   onboardingCompletedAt DateTime?
@@ -159,6 +164,7 @@ model CounsellorProfile {
 }
 
 model CounsellorAssignment {
+  conversation EngagementMessage[]
   notifications StudentNotification[]
   counsellingEntries CounsellingEntry[]
   sharedChoiceLists StudentChoiceList[]
@@ -321,6 +327,13 @@ model Meeting {
 }
 
 model Community {
+  guidelines String?
+  category String?
+  discovery Boolean @default(false)
+  admissionYear Int?
+  requiredPlanId String?
+  memberships CommunityMembership[]
+  announcements EngagementPublication[]
   id          String          @id @default(cuid())
   name        String
   slug        String          @unique
@@ -331,6 +344,11 @@ model Community {
 }
 
 model CommunityPost {
+  moderationState String?
+  requestKey String? @unique
+  kind String @default("DISCUSSION")
+  comments CommunityComment[]
+  reports CommunityReport[]
   id          String    @id @default(cuid())
   communityId String
   authorId    String
@@ -532,6 +550,9 @@ model StudentChoice {
 
 
 model StudentNotification {
+  engagementPublicationId String?
+  engagementPublication EngagementPublication? @relation(fields: [engagementPublicationId], references: [id], onDelete: Cascade)
+  @@unique([studentId, engagementPublicationId])
   counsellorAssignmentId String?
   counsellorAssignment CounsellorAssignment? @relation(fields: [counsellorAssignmentId], references: [id], onDelete: Cascade)
   @@index([counsellorAssignmentId, readAt])
@@ -576,6 +597,9 @@ model StudentDocumentRequirement {
 }
 
 model StudentResource {
+  bookmarks ResourceBookmark[]
+  membersOnly Boolean @default(true)
+  messageLinks EngagementMessage[]
   id String @id @default(cuid())
   title String
   category String
@@ -744,4 +768,144 @@ model PlanCreditAllocation {
   amountPaise Int
   @@id([creditId, instalmentId])
   @@index([instalmentId])
+}
+
+
+model CommunityMembership {
+  id String @id @default(cuid())
+  communityId String
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  state String
+  updatedAt DateTime @updatedAt
+  @@unique([communityId, studentId])
+  @@index([studentId, state])
+}
+
+model CommunityComment {
+  id String @id @default(cuid())
+  postId String
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId String
+  role String
+  body String
+  state String @default("PENDING")
+  parentId String?
+  parent CommunityComment? @relation("DiscussionReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  replies CommunityComment[] @relation("DiscussionReplies")
+  accepted Boolean @default(false)
+  reports CommunityReport[]
+  createdAt DateTime @default(now())
+  @@index([postId, createdAt])
+}
+
+model CommunityReport {
+  id String @id @default(cuid())
+  postId String
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId String?
+  comment CommunityComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporterId String
+  reason String
+  state String @default("OPEN")
+  fingerprint String @unique
+  createdAt DateTime @default(now())
+  @@index([state, createdAt])
+}
+
+model EngagementMessage {
+  resourceId String?
+  resource StudentResource? @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  id String @id @default(cuid())
+  assignmentId String
+  assignment CounsellorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  requestKey String @unique
+  kind String @default("MESSAGE")
+  fromStudent Boolean
+  body String
+  subject String?
+  replyToId String?
+  replyTo EngagementMessage? @relation("EngagementAnswers", fields: [replyToId], references: [id], onDelete: SetNull)
+  answers EngagementMessage[] @relation("EngagementAnswers")
+  readAt DateTime?
+  resolvedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([assignmentId, createdAt])
+}
+
+model EngagementPublication {
+  id String @id @default(cuid())
+  kind String
+  title String
+  body String
+  category String?
+  sourceUrl String?
+  communityId String?
+  community Community? @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  exam String?
+  admissionYear Int?
+  packageId String?
+  publishAt DateTime
+  expiresAt DateTime?
+  withdrawnAt DateTime?
+  important Boolean @default(false)
+  startsAt DateTime?
+  endsAt DateTime?
+  closesAt DateTime?
+  capacity Int?
+  venue String?
+  meetingUrl String?
+  registration EventRegistration[]
+  notifications StudentNotification[]
+  @@index([kind, publishAt])
+}
+
+model EventRegistration {
+  publicationId String
+  publication EngagementPublication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  cancelledAt DateTime?
+  createdAt DateTime @default(now())
+  @@id([publicationId, studentId])
+  @@index([studentId])
+}
+
+model ResourceBookmark {
+  resourceId String
+  resource StudentResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@id([resourceId, studentId])
+  @@index([studentId])
+}
+
+model HelpTicket {
+  id String @id @default(cuid())
+  studentId String
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  category String
+  subject String
+  state String @default("OPEN")
+  priority String @default("NORMAL")
+  assignedToId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  resolvedAt DateTime?
+  replies HelpReply[]
+  @@index([studentId, updatedAt])
+  @@index([state, updatedAt])
+}
+
+model HelpReply {
+  id String @id @default(cuid())
+  ticketId String
+  ticket HelpTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  fromStudent Boolean
+  internal Boolean @default(false)
+  body String
+  createdAt DateTime @default(now())
+  @@index([ticketId, createdAt])
 }

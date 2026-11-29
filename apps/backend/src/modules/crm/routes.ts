@@ -403,7 +403,7 @@ function mountOffice(admin:ReturnType<typeof Router>,db:PrismaClient,route:(port
   }));
   admin.get("/activity",access(async(_actor,req,res)=>{
     const {page}=read(query,req.query);
-    const where={OR:[{action:{startsWith:"CRM_"}},{action:{startsWith:"COUNSELLING_"}},{action:"STUDENT_GUIDANCE_RESPONSE"}]};
+    const where={OR:[{action:{startsWith:"CRM_"}},{action:{startsWith:"COUNSELLING_"}},{action:{startsWith:"ENGAGEMENT_"}},{action:"STUDENT_GUIDANCE_RESPONSE"}]};
     const [items,total]=await db.$transaction([db.auditLog.findMany({where,select:{id:true,action:true,resourceType:true,resourceId:true,createdAt:true,actor:{select:{name:true}}},orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(page-1)*pageSize,take:pageSize}),db.auditLog.count({where})]);
     ok(res,{items,total,page,pageSize});
   }));

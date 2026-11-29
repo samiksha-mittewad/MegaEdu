@@ -25,6 +25,7 @@ const groups = [
     { key: "calendar", label: "Calendar", icon: CalendarDays },
     { key: "notifications", label: "Notifications", icon: Bell },
     { key: "packages", label: "My packages", icon: BookOpen },
+    { key: "community", label: "Community and communication", icon: BookOpen },
     { key: "resources", label: "Resources", icon: BookOpen },
   ] },
   { title: "Account", links: [

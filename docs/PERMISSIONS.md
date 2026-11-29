@@ -56,3 +56,7 @@ Drafts, publication controls and enquiry aggregates require the admin portal. Wr
 | Assigned counsellor | Service entitlement details, use and scheduling. Financial records are outside counsellor access. |
 | Administrator | Package publication, enrolments, amendments, payment recording and verification, receipts, reporting and service reversals |
 | Super administrator | Administrator access plus verified refund recording, credits and write-offs |
+
+## Phase 9 engagement
+
+The existing role and assignment gates remain in force. See the [communication permission matrix](COMMUNICATION_PERMISSIONS.md).

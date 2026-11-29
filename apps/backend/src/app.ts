@@ -16,6 +16,7 @@ import { mountStudentServices } from "./modules/student/student-services.js";
 import { mountNeet } from "./modules/neet/routes.js";
 import { mountPublicSite } from "./modules/public-site/routes.js";
 import { mountCommercial } from "./modules/commercial/routes.js";
+import { mountEngagement } from "./modules/engagement/index.js";
 import { mountCounsellorWorkspace } from "./modules/counsellor/routes.js";
 export const db = new PrismaClient();
 const studentAuth = makeAuth(db, false);
@@ -47,6 +48,7 @@ mountStudentPortal(app, db, authorize);
 mountStudentServices(app, db, authorize);
 mountPublicSite(app, db, authorize);
 mountCommercial(app, db, authorize);
+mountEngagement(app, db, authorize);
 app.get("/health",(_req,res)=>res.json({success:true,data:{status:"ok",timestamp:new Date().toISOString()}}));
 app.get("/ready", async (_req, res) => {
   res.set("Cache-Control", "no-store");

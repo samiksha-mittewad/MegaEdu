@@ -1,3 +1,4 @@
+import { EngagementWorkspace } from "@/features/engagement/workspace";
 import { CommercialWorkspace } from "@/features/commercial/workspace";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
@@ -16,7 +17,7 @@ import { StudentResults } from "./student/student-results";
 
 export type Portal = "student" | "admin" | "counsellor";
 
-export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false, studentSection, assignedStudent, editorial, finance = false }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean; studentSection?: Section; assignedStudent?: string; editorial?: ReactNode; finance?: boolean }) {
+export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false, studentSection, assignedStudent, editorial, finance = false, communications = false }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean; studentSection?: Section; assignedStudent?: string; editorial?: ReactNode; finance?: boolean; communications?: boolean }) {
   const cookie = (await headers()).get("cookie") ?? "";
   const login = portal === "student" ? "/login" : "/admin/login";
   const origin = process.env.API_URL ?? "http://127.0.0.1:4000";
@@ -42,13 +43,13 @@ export async function PortalDashboard({ portal, profile = false, results = false
     results={results ? <StudentResults/> : undefined}
   />;
   if (portal === "admin") return <AdminWorkspace name={data.name} email={data.email} metrics={data.metrics} enquiries={data.enquiries} neet={neet} editorial={finance ? <CommercialWorkspace role="admin" superAdmin={data.role === "SUPER_ADMIN"}/> : editorial} crm={crm ? <CrmWorkspace portal="admin" superAdmin={data.role==="SUPER_ADMIN"}/> : undefined}/>;
-  const navigation = <><Link href="/counsellor/dashboard" aria-current={crm?undefined:"page"}><LayoutDashboard size={18} aria-hidden="true"/> Overview</Link><Link href="/counsellor/crm" aria-current={crm?"page":undefined}>CRM queue</Link><Link href="/">Public website</Link><Logout staff/></>;
+  const navigation = <><Link href="/counsellor/dashboard" aria-current={crm?undefined:"page"}><LayoutDashboard size={18} aria-hidden="true"/> Overview</Link><Link href="/counsellor/crm" aria-current={crm?"page":undefined}>CRM queue</Link><Link href="/counsellor/communications" aria-current={communications ? "page" : undefined}>Communication centre</Link><Link href="/">Public website</Link><Logout staff/></>;
   return <div className="counsellor-shell">
     <a className="skip-link" href="#counsellor-content">Skip to workspace</a>
     <aside className="counsellor-rail"><Brand/><nav aria-label="Counsellor navigation">{navigation}</nav></aside>
     <main className="counsellor-main" id="counsellor-content" tabIndex={-1}>
       <header className="counsellor-top"><div className="flex items-center gap-3"><MobileNavigation title="Counsellor menu"><nav className="drawer-links" aria-label="Counsellor navigation">{navigation}</nav></MobileNavigation><b>Counsellor workspace</b></div></header>
-      <div className="counsellor-content">{crm ? <CrmWorkspace portal="counsellor"/> : <CounsellorWorkspace studentId={assignedStudent}/>}</div>
+      <div className="counsellor-content">{communications ? <EngagementWorkspace role="counsellor"/> : crm ? <CrmWorkspace portal="counsellor"/> : <CounsellorWorkspace studentId={assignedStudent}/>}</div>
     </main>
   </div>;
 }

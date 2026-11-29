@@ -1,3 +1,4 @@
+import { deliverEngagementNotices } from "../engagement/publication.js";
 import type { PrismaClient } from "@prisma/client";
 
 const reminderWindow = 7 * 86_400_000;
@@ -20,9 +21,10 @@ export function startDeadlineReminders(db: PrismaClient) {
   let pending: Promise<void> | undefined;
   const tick = () => {
     if (pending) return;
-    pending = deliverOfficialDeadlineReminders(db)
-      .then(() => undefined)
-      .catch(() => { console.error("Official deadline reminder delivery failed. The next run will retry."); })
+    pending = Promise.allSettled([deliverOfficialDeadlineReminders(db), deliverEngagementNotices(db)])
+      .then(results => {
+        if (results.some(result => result.status === "rejected")) console.error("Notification delivery failed. The next run will retry.");
+      })
       .finally(() => { pending = undefined; });
   };
   tick();

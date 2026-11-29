@@ -61,6 +61,7 @@ export function CounsellorWorkspace({ studentId }: { studentId?: string }) {
 
 type StaffAlerts = { unread: number; items: { id: string; kind: string; createdAt: string; readAt: string | null; student: Student }[] };
 const alertCopy: Record<string, string> = {
+  ENGAGEMENT_MESSAGE: "New student message", ENGAGEMENT_QUESTION: "Student asked a private question",
   CASE_ASSIGNED: "Student assigned", GUIDANCE_RESPONSE: "Student responded to guidance",
   STUDENT_TASK_COMPLETED: "Student task completed", STUDENT_DOCUMENT_UPLOADED: "Document uploaded",
   CASE_APPLICATION_UPDATED: "Application status updated", CASE_APPOINTMENT_BOOKED: "Appointment booked",
@@ -73,7 +74,7 @@ function Notifications({ data, operation }: { data: { data?: StaffAlerts; error?
       <option value="all">All</option><option value="unread">Unread</option><option value="read">Read</option></select></label>
       <button disabled={operation.busy || !alerts.unread} className="button button-outline" onClick={() => void operation.send(base + "/notifications/read-all", "POST", undefined, "Notifications marked as read.")}>Mark all as read</button></div>
     <Table name="Case notifications" head={["Student", "Update", "Time (IST)", "Status"]} rows={alerts.items.filter(item => filter === "all" || (filter === "read" ? !!item.readAt : !item.readAt)).map(item => ({
-      key: item.id, cells: [studentLink(item.student), alertCopy[item.kind] ?? display(item.kind), localDate(item.createdAt), item.readAt ? "Read" :
+      key: item.id, cells: [item.kind.startsWith("ENGAGEMENT_") ? <Link key="conversation" href="/counsellor/communications">{fullName(item.student)}</Link> : studentLink(item.student), alertCopy[item.kind] ?? display(item.kind), localDate(item.createdAt), item.readAt ? "Read" :
         <button disabled={operation.busy} className="text-action" key="read" onClick={() => void operation.send(base + "/notifications/" + item.id, "PATCH", undefined, "Notification read.")}>Mark as read</button>],
     }))}/>
   </>}</Resource></section>;

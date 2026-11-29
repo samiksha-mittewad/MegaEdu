@@ -1,3 +1,4 @@
+import { visiblePublicationIds } from "../engagement/publication.js";
 import { checkService } from "../commercial/ledger.js";
 import { CommercialError } from "../commercial/rules.js";
 import { documentRecord } from "./student-services.js";
@@ -304,15 +305,19 @@ export function mountStudentPortal(app: Express, db: PrismaClient, authorize: Po
     res.sendStatus(204);
   }));
 
-  const visibleNotification = (userId: string): Prisma.StudentNotificationWhereInput => ({
-    student: student(userId), counsellorAssignmentId: null, OR: [{ deadlineId: null }, { deadline: { publishedAt: { not: null } } }],
+  const visibleNotification = async (userId: string): Promise<Prisma.StudentNotificationWhereInput> => ({
+    student: student(userId), counsellorAssignmentId: null,
+    AND: [
+      { OR: [{ deadlineId: null }, { deadline: { publishedAt: { not: null } } }] },
+      { OR: [{ engagementPublicationId: null }, { engagementPublicationId: { in: await visiblePublicationIds(db, userId, true) } }] },
+    ],
   });
   router.get("/notifications/unread", route(async (_req, res, user) => {
     await ensureProfile(user);
-    res.json({ unread: await db.studentNotification.count({ where: { ...visibleNotification(user.id), readAt: null } }) });
+    res.json({ unread: await db.studentNotification.count({ where: { ...await visibleNotification(user.id), readAt: null } }) });
   }));
   router.get("/notifications", route(async (_req, res, user) => {
-    const where = visibleNotification(user.id);
+    const where = await visibleNotification(user.id);
     const [items, unread] = await db.$transaction([
       db.studentNotification.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100,
         select: { id: true, kind: true, createdAt: true, readAt: true, deadline: { select: { title: true, authority: true, dueAt: true, sourceUrl: true } } } }),
@@ -321,14 +326,14 @@ export function mountStudentPortal(app: Express, db: PrismaClient, authorize: Po
     res.json({ items: items.map(item => ({ ...item, id: String(item.id) })), unread });
   }));
   router.post("/notifications/read-all", route(async (_req, res, user) => {
-    await db.studentNotification.updateMany({ where: { ...visibleNotification(user.id), readAt: null }, data: { readAt: new Date() } });
+    await db.studentNotification.updateMany({ where: { ...await visibleNotification(user.id), readAt: null }, data: { readAt: new Date() } });
     res.sendStatus(204);
   }));
   router.patch("/notifications/:id", route(async (req, res, user) => {
     const notificationId = z.string().regex(/^[1-9][0-9]{0,18}$/).transform(value => BigInt(value))
       .refine(value => value <= 9223372036854775807n).parse(req.params.id);
     const updated = await db.studentNotification.updateMany({
-      where: { ...visibleNotification(user.id), id: notificationId }, data: { readAt: new Date() },
+      where: { ...await visibleNotification(user.id), id: notificationId }, data: { readAt: new Date() },
     });
     if (!updated.count) return fail(res, 404, "Notification unavailable.");
     res.sendStatus(204);

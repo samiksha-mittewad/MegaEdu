@@ -85,3 +85,7 @@ The public website uses approved editable pages, verified directories, anonymize
 ## Phase 8 commercial operations
 
 The public catalogue and authenticated workspaces now support versioned packages, approved agreements, instalments, verified offline payments, receipts, refunds, credits, write-offs, run-time package entitlements and collections reports. The existing booking system reserves and settles session usage. See the [Phase 8 financial rules, access and verification](docs/COMMERCIAL_PHASE8.md).
+
+## Phase 9 engagement
+
+Phase 9 adds membership and moderated community discussions, assignment-scoped messaging and private questions, targeted publications and event registration, approved resource bookmarks and visibility, support tickets, and in-app notices. It extends the existing community, student, resource and notification models. See the [Phase 9 architecture and audit](docs/COMMUNITY_ARCHITECTURE.md) and [test report](docs/PHASE_9_TEST_REPORT.md).

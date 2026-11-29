@@ -1,0 +1,3 @@
+# Moderation
+
+New student posts and comments enter a pending queue. Approved replies can be nested one level. Editing an own comment sends it back to review. Authors can withdraw their own posts and comments. Active members can report approved content for privacy, harassment, spam or misinformation. Administrators can approve, hide, pin, dismiss, or remove in response to a report. Staff can answer approved community questions, and their authors can accept a staff answer. Member feeds can filter to questions with accepted answers. Moderation actions create audit events visible in the existing admin CRM Activity tab.

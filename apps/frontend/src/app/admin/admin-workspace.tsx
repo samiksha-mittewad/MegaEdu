@@ -38,6 +38,7 @@ export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm, edi
     <a href={neet || crm ? "/admin/dashboard#admin-enquiries" : "#admin-enquiries"}><MessageSquare size={18} aria-hidden="true"/> Enquiries</a>
     <Link href="/admin/crm" aria-current={crm ? "page" : undefined}><ClipboardList size={18} aria-hidden="true"/> Admissions CRM</Link>
     <Link href="/admin/neet-predictor" aria-current={neet ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> NEET predictor</Link>
+    <Link href="/admin/engagement">Engagement and communication</Link>
     <Link href="/admin/commercial">Commercial operations</Link>
     <Link href="/admin/content" aria-current={editorial ? "page" : undefined}><Globe size={18} aria-hidden="true"/> Website content</Link>
   </>;

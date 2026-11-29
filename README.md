@@ -57,3 +57,7 @@ Set `SITE_URL` to the approved public origin to enable the sitemap and canonical
 ## Commercial operations
 
 After deploying the checked-in migrations, open `/admin/commercial` with an authorized staff account. The public catalogue is at `/counselling-packages`, and students see their own agreements at `/student/packages`. Payment verification can require a second administrator globally or by method. See [Phase 8 operating notes](docs/COMMERCIAL_PHASE8.md).
+
+## Community and communication
+
+Apply the latest migration, then open `/admin/engagement`, `/student/community` or `/counsellor/communications` with the applicable account. Public discovery is at `/communities` and `/education-resources`. See the [community audit and migration notes](docs/COMMUNITY_ARCHITECTURE.md) and [communication guide](docs/COMMUNICATION_USER_GUIDE.md).
