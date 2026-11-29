@@ -1,0 +1,15 @@
+import type { NextConfig } from "next";
+const nextConfig: NextConfig = {
+  reactStrictMode: true, poweredByHeader: false,
+  async rewrites() {
+    const api = process.env.API_URL ?? "http://127.0.0.1:4000";
+    return [
+      { source: "/api/v1/enquiries", destination: api + "/api/v1/enquiries" },
+      { source: "/api/v1/public/site", destination: api + "/api/v1/public/site" },
+      { source: "/api/v1/admin/site", destination: api + "/api/v1/admin/site" },
+      { source: "/api/v1/records/:path*", destination: api + "/api/v1/records/:path*" },
+      { source: "/api/auth/:path*", destination: api + "/api/auth/:path*" },
+    ];
+  },
+};
+export default nextConfig;

@@ -1,0 +1,146 @@
+import crypto from "node:crypto";
+import cors from "cors";
+import express, { type ErrorRequestHandler } from "express";
+import helmet from "helmet";
+import { pinoHttp } from "pino-http";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { z } from "zod";
+import { PrismaClient } from "@prisma/client";
+import { toNodeHandler } from "better-auth/node";
+import { makeAuth } from "./portal-auth.js";
+import { mountStudentRecords } from "./student-records.js";
+import { makePortalAuthorization } from "./authorization.js";
+const db = new PrismaClient();
+const studentAuth = makeAuth(db, false);
+const staffAuth = makeAuth(db, true);
+const authorize = makePortalAuthorization(db, studentAuth, staffAuth);
+export const app = express();
+app.disable("x-powered-by");
+app.use(helmet());
+app.use(cors({ origin: process.env.FRONTEND_URL ?? "http://localhost:3000", credentials:true }));
+app.use(pinoHttp({
+  redact: ["req.url", "req.query", "req.params", "req.headers", "res.headers"],
+  genReqId: (req: IncomingMessage, res: ServerResponse) => {
+    const supplied = req.headers["x-request-id"];
+    const id = typeof supplied === "string" && /^[a-zA-Z0-9._-]{1,80}$/.test(supplied)
+      ? supplied
+      : crypto.randomUUID();
+    res.setHeader("x-request-id", id);
+    return id;
+  },
+}));
+app.all("/api/auth/student/*splat", toNodeHandler(studentAuth));
+app.all("/api/auth/staff/*splat", toNodeHandler(staffAuth));
+app.use(express.json({limit:"1mb"}));
+mountStudentRecords(app, db, authorize);
+app.get("/health",(_req,res)=>res.json({success:true,data:{status:"ok",timestamp:new Date().toISOString()}}));
+app.get("/ready", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    await db.$queryRaw`SELECT 1`;
+    res.json({ success: true, data: { status: "ready" } });
+  } catch {
+    res.status(503).json({
+      success: false,
+      error: { code: "DATABASE_UNAVAILABLE", message: "The database is unavailable." },
+    });
+  }
+});
+const enquirySchema=z.object({name:z.string().trim().min(2).max(100),email:z.email(),phone:z.string().regex(/^[+0-9 ()-]{8,20}$/),exam:z.enum(["NEET","JEE","MHT_CET","OTHER"]),message:z.string().trim().max(1000).optional()});
+app.post("/api/v1/enquiries", async (req, res) => {
+  const parsed = enquirySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Check your contact details." } });
+    return;
+  }
+  const { name, email, phone, exam, message } = parsed.data;
+  const lead = await db.lead.create({ data: { name, email, phone, exam, message: message || null, source: "WEBSITE" }, select: { id: true } });
+  res.status(201).json({ success: true, data: { reference: lead.id } });
+});
+app.get("/api/v1/results", async (_req, res) => {
+  const data = await db.successStory.findMany({
+    where: { status: "PUBLISHED", verifiedAt: { lte: new Date() }, consentReference: { not: null } },
+    select: { id: true, displayName: true, result: true, college: true, course: true, year: true, photoPath: true },
+    orderBy: { year: "desc" }, take: 100,
+  });
+  res.json({ success: true, data });
+});
+const publicContent = z.object({
+  email: z.email().optional(),
+  whatsapp: z.string().regex(/^[1-9]\d{8,14}$/).optional(),
+  social: z.array(z.object({ label: z.string().trim().min(1).max(40), url: z.url({ protocol: /^https$/ }) })).max(8).optional(),
+  testimonials: z.array(z.object({ name: z.string().trim().min(1).max(100), quote: z.string().trim().min(1).max(800) })).max(12).optional(),
+});
+app.get("/api/v1/public/site", async (_req, res) => {
+  const [content, colleges, outcomes] = await Promise.all([
+    db.websiteContent.findFirst({ where: { key: "public-site", status: "PUBLISHED", publishedAt: { lte: new Date() } } }),
+    db.college.findMany({ where: { lastVerifiedAt: { lte: new Date() } }, orderBy: { name: "asc" }, take: 100, select: { id: true, name: true, city: true, state: true, type: true } }),
+    db.successStory.count({ where: { status: "PUBLISHED", verifiedAt: { lte: new Date() }, consentReference: { not: null } } }),
+  ]);
+  res.json({ content: publicContent.safeParse(content?.body).data ?? {}, colleges, outcomes });
+});
+app.put("/api/v1/admin/site", async (req, res) => {
+  const actor = await authorize(req, res, "admin");
+  if (!actor) return;
+  const body = publicContent.safeParse(req.body);
+  if (!body.success) return void res.sendStatus(422);
+  const data = { body: body.data, status: "PUBLISHED" as const, publishedAt: new Date() };
+  await db.$transaction([
+    db.websiteContent.upsert({ where: { key: "public-site" }, create: { key: "public-site", ...data }, update: data }),
+    db.auditLog.create({ data: { actorId: actor.id, action: "PUBLISH", resourceType: "WebsiteContent", resourceId: "public-site" } }),
+  ]);
+  res.sendStatus(204);
+});
+app.get("/api/v1/portal/:portal", async (req, res) => {
+  const portal = req.params.portal;
+  if (portal !== "student" && portal !== "admin" && portal !== "counsellor") {
+    res.sendStatus(404);
+    return;
+  }
+  const user = await authorize(req, res, portal);
+  if (!user) return;
+  const metrics = portal === "admin" ? {
+    "Registered students": await db.user.count({ where: { role: "STUDENT" } }),
+    "New enquiries": await db.lead.count({ where: { status: "NEW" } }),
+    "Converted enquiries": await db.lead.count({ where: { status: "CONVERTED" } }),
+    "Upcoming meetings": await db.meeting.count({ where: { startsAt: { gte: new Date() }, status: "SCHEDULED" } }),
+    "Documents awaiting review": await db.studentDocument.count({ where: { status: { in: ["UPLOADED", "UNDER_REVIEW"] } } }),
+    "Active communities": await db.community.count({ where: { active: true } }),
+  } : {};
+  const assigned = portal === "counsellor" ? await db.counsellorAssignment.findMany({
+    where: { counsellor: { userId: user.id }, endedAt: null },
+    select: { id: true, student: { select: { firstName: true, lastName: true, profileCompletion: true } } },
+    orderBy: { assignedAt: "desc" },
+    take: 100,
+  }) : [];
+  const profile = portal === "student" ? await db.studentProfile.findUnique({
+    where: { userId: user.id },
+    select: { profileCompletion: true, assignments: {
+      where: { endedAt: null }, orderBy: { assignedAt: "desc" }, take: 1,
+      select: { counsellor: { select: { displayName: true } } },
+    } },
+  }) : null;
+  const enquiries = portal === "admin" ? await db.lead.findMany({
+    select: { id: true, name: true, exam: true, status: true, createdAt: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 50,
+  }) : [];
+  res.json({ name: user.name, email: user.email, metrics, assigned, profile, enquiries });
+});
+app.use((_req,res)=>res.status(404).json({success:false,error:{code:"NOT_FOUND",message:"The requested resource was not found."}}));
+const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.status === 400 || error.status === 413 || error.status === 415) {
+    const messages = {
+      400: { code: "INVALID_BODY", message: "The request body is invalid." },
+      413: { code: "PAYLOAD_TOO_LARGE", message: "The request exceeds the allowed size." },
+      415: { code: "UNSUPPORTED_MEDIA_TYPE", message: "The request encoding or media type is unsupported." },
+    } as const;
+    const status = error.status as keyof typeof messages;
+    res.status(status).json({ success: false, error: messages[status] });
+    return;
+  }
+  req.log.error({ errorName: error instanceof Error ? error.name : "UnknownError" }, "unhandled request error");
+  res.status(500).json({ success: false, error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." } });
+};
+app.use(errorHandler);

@@ -1,0 +1,39 @@
+# Implementation status
+
+Phase 1 stabilizes the uploaded Next.js and Express monorepo. Existing public and portal pages, authentication and migration history are preserved.
+
+| Module | Implemented | Remaining |
+| --- | --- | --- |
+| Public site | Homepage, pathways, services, FAQ, calls to action, location, public contact links and community preview. | Approved brand, legal and marketing content. |
+| Colleges and courses | Static course pathways and up to 100 verified college entries. College and saved-college schema. | Course catalogue, management, comparisons and full directory search. |
+| Outcomes | Public verified/published/consent-linked results, student results gallery with year/course/search filters, existing labelled fictional examples with bundled assets. | Organisation-approved records and consent workflow. |
+| Enquiries | Zod validation, database-backed callback request and reference, optional nullable message persistence, newest 50 listed in admin. The current public form sends contact fields. | Message field in the public form, workflow editing, follow-ups, conversions and anti-abuse. |
+| Student portal | Account/profile overview, academic fields, document listing/upload/download, assigned counsellor display, browser-local checklist and results. | Full onboarding, privacy-safe checklist persistence and broader student services. |
+| Staff and counsellor | Staff account bootstrap, admin dashboard, active-assignment-scoped counsellor dashboard, searchable academic records and private admin downloads. | Staff lifecycle UI, assignment editing, counsellor record workflows and granular capabilities. |
+| Authentication | Separate student and staff Better Auth instances, password sign-in, student registration and email verification, password recovery, student logout, staff email OTP and role-gated portals. | Production SMTP, proxy/rate-limit configuration, staff MFA and trust policy, broader session and recovery assurance. |
+| Documents | Owner/admin access, raw PDF bounds and signature check, private filesystem and metadata. | Scanning, secure object migration, download audit, retention and recovery. |
+| CMS | Admin publishes validated JSON for contact, social links and testimonials; public reads published content. | Editorial workflow, richer editing and moderation. |
+| Reporting | Current admin totals, filters and summary CSV. | Historical analytics, finance reports and auditable reporting workflows. |
+| Meetings, plans and payments | Prisma schema and meeting count. | Scheduling, payment ledger workflows, refunds and application state management. |
+| Community and communication | Public preview, community/post schema and SMTP authentication messages. | Member portal, access controls, moderation, messaging and notification workflows. |
+| NEET predictor, historical cutoffs and admission management | No operational implementation. | Separate later phases. |
+| Infrastructure | Compose definitions, PostgreSQL-backed Prisma, SMTP integration with Mailpit; liveness and database readiness probes. | Private MinIO, image provenance/pinning, production proxy and infrastructure, CI. |
+
+## Security and compatibility findings
+
+- Student and staff secrets and cookie prefixes are distinct. Cookie security follows the configured frontend protocol. Sessions are database-backed with different lifetimes. App gates recheck current role, email verification and staff MFA enrollment. Logout and password reset behavior are controlled by Better Auth. The standalone `Session.revokedAt` field is not an application-wide revocation mechanism.
+- Staff self-registration is disabled. Staff login uses Better Auth's second-factor challenge, encrypted email OTP storage and the package's account lockout defaults. The UI does not opt in to trusted devices. Enrollment/recovery and the native trusted-device and auxiliary second-factor endpoints still need explicit production policy and verification.
+- Password recovery is designed to be neutral for ineligible portal accounts. Student verification and recovery were exercised through Mailpit. Staff recovery, OTP failure/lockout, session expiry, proxy/IP trust, distributed rate limiting and offboarding need dedicated tests. A production proxy must replace untrusted forwarding headers.
+- HTTP logs keep correlation IDs and status while redacting URLs, queries, parameters and headers. This keeps verification and recovery material and document names out of request logs.
+- Shared authorization eliminates the mismatch between route matching and portal selection for records. Keep scope in database queries and separate read/write permissions as modules expand.
+- PDF magic bytes do not prove a file is safe. Use the rollout plan in [Development roadmap](docs/DEVELOPMENT_ROADMAP.md). The filesystem requires a private persistent volume and operational monitoring.
+- Existing APIs mix JSON envelopes, bare records, empty successes, status text and binary streams. [API contracts](docs/API_CONTRACTS.md) records current consumers and the standard for future routes.
+- The nullable `Lead.message` migration leaves prior rows intact. The older portal-auth migration expects earlier Session rows to be absent or handled before adding its required columns. Review this before upgrading a database that predates that migration. Existing SQL files are unchanged.
+
+## Validation in this workspace
+
+- Frozen dependency resolution (with lifecycle scripts skipped in this restricted workspace) and builds use the pinned pnpm 10 line. Tested Node 24, Next.js 16.4.6, React 19.3.1, Express 5.3.0, Prisma 6.19.3 and Better Auth 1.7.28. Self-hosted packages supply the existing fonts without reaching Google during build.
+- `pnpm lint`, `pnpm typecheck` and `pnpm build` passed for both packages. Vitest passed seven backend integration checks (PostgreSQL/Mailpit) and one frontend fixture check.
+- Compose validation passed and isolated PostgreSQL 17 and Mailpit started. PostgreSQL accepted all six migration files in order via `psql`. The new column was confirmed nullable. The native Prisma CLI could not fetch its engine checksum (HTTP 403). Backend compilation and HTTP tests used the equivalent generated types and Prisma's official JavaScript engine with its PostgreSQL driver adapter, locally only. Native Prisma generation and migration bookkeeping require follow-up in an environment that can reach the binary host.
+- MinIO could not start because the configured image pull was denied. The private object-storage migration remains a plan. No production database or real student data was used.
+- Built frontend and API served HTTP successfully. Public pages, anonymous portal redirects, public-site and enquiry rewrites, database-ready HTTP 200, and readiness HTTP 503 with healthy liveness on an unreachable database were checked.

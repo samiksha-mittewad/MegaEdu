@@ -1,0 +1,10 @@
+node_modules
+.next
+dist
+coverage
+.env
+.private-documents/
+*.log
+.DS_Store
+
+*.tsbuildinfo

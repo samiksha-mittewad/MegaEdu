@@ -1,0 +1,20 @@
+# Permission baseline
+
+| Capability | Student | Counsellor | Admin | Super admin |
+|---|---:|---:|---:|---:|
+| Own profile and documents | Manage | Assigned view | Manage | Manage |
+| Assigned students | — | Manage | Manage | Manage |
+| Payments and refunds | Own view | Read if granted | Manage | Manage |
+| Communities | Participate | Moderate assigned | Manage | Manage |
+| CMS and reports | — | — | Manage if granted | Manage |
+| Staff roles and organisation settings | — | — | — | Manage |
+
+Every protected API must perform backend role and resource-level checks. Counsellors are denied access to unassigned students by default. High-risk changes produce immutable audit events.
+
+## Implemented enforcement
+
+`makePortalAuthorization` selects the Better Auth session namespace from the route's declared portal, fetches the current role and verification status from PostgreSQL, and requires enrolled MFA for staff. Non-read operations require the exact configured frontend origin. Protected responses use private/no-store caching. A UI guard does not grant API access.
+
+Student records use the authenticated user ID as the ownership predicate. Counsellor summaries filter by the signed-in counsellor and an active assignment (`endedAt = NULL`). Counsellors have no document download route. Administrators and super admins can read the student directory and documents. Current website publishing and first-super-admin creation produce audit entries. The earlier permission table describes future capabilities where no endpoint exists yet.
+
+For each new operation, declare the portal at registration, check permission before performing work, and add resource scoping to the query or transaction. Use a database-side assignment or ownership predicate for record IDs supplied by a caller. Test anonymous, wrong-role, wrong-owner, and allowed cases. Use narrowly scoped admin permissions when the staff capabilities are formalized.
