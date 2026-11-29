@@ -19,8 +19,8 @@ export function PortalEntry({ staff = false, mode = "login", token, verified }: 
       {verified && <p className="portal-success">Sign in to continue setting up your student profile.</p>}
       <PortalForm mode={mode} staff={staff} token={token}/>
       <div className="portal-footer">
-        {!staff && mode === "login" && <a href="/register">Create an account</a>}
-        {mode !== "login" && <a href={staff ? "/admin/login" : "/login"}>Back to sign in</a>}
+        {!staff && mode === "login" && <Link href="/register">Create an account</Link>}
+        {mode !== "login" && <Link href={staff ? "/admin/login" : "/login"}>Back to sign in</Link>}
         <Link href="/#contact">{staff ? "Contact administrator" : "Contact support"}</Link>
       </div>
       {staff && <p className="restricted"><ShieldCheck size={16}/> This portal is restricted to authorised MEGA’S Education personnel only.</p>}

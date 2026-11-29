@@ -333,6 +333,10 @@ model WebsiteContent {
 }
 
 model Lead {
+  websiteEntryPoint String?
+  websiteConsentAt DateTime?
+  websiteRequestId String? @unique
+  @@index([email, createdAt])
   ownerId String?
   owner CounsellorProfile? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   convertedStudentId String?

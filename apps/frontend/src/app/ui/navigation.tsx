@@ -28,33 +28,34 @@ export function MobileNavigation({ title, children }: { title: string; children:
   </div>;
 }
 
-const links = [{ href: "#pathways", label: "Pathways" }, { href: "#services", label: "Services" }, { href: "#colleges", label: "Colleges" }, { href: "#results", label: "Results" }, { href: "/neet-college-predictor", label: "NEET predictor" }];
+const links = [{ href: "/about", label: "About" }, { href: "/services", label: "Services" }, { href: "/courses", label: "Courses" }, { href: "/colleges", label: "Colleges" }, { href: "/neet-college-predictor", label: "NEET predictor" }];
+const resources = [{ href: "/admission-guides", label: "Admission guides" }, { href: "/blogs", label: "Articles" },
+  { href: "/admission-updates", label: "Admission updates" }, { href: "/success-stories", label: "Success stories" }, { href: "/faq", label: "FAQs" }, { href: "/contact", label: "Contact" }];
 
 export function PublicNavigation() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState("");
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 16);
-    const hash = () => setActive(window.location.hash);
     update();
-    hash();
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("hashchange", hash);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("hashchange", hash);
-    };
+    return () => window.removeEventListener("scroll", update);
   }, []);
-  const items = links.map(link => link.href.startsWith("#") ?
-    <Link key={link.href} href={"/" + link.href} aria-current={pathname === "/" && active === link.href ? "location" : undefined}>{link.label}</Link> :
-    <Link key={link.href} href={link.href} aria-current={pathname.startsWith(link.href) ? "page" : undefined}>{link.label}</Link>);
+  const item = (link: { href: string; label: string }) => <Link key={link.href} href={link.href}
+    aria-current={pathname === link.href || pathname.startsWith(link.href + "/") ? "page" : undefined}>{link.label}</Link>;
+  const dropdown = useRef<HTMLDetailsElement>(null);
   return <header className="site-header" data-scrolled={scrolled}>
     <div className="site-width site-nav">
       <Brand/>
-      <nav className="desktop-links" aria-label="Main navigation">{items}</nav>
-      <div className="desktop-actions"><Link className="text-action" href="/login">Student login</Link><Link href="/#contact" className="button">Request counselling <ArrowRight size={16} aria-hidden="true"/></Link></div>
-      <MobileNavigation title="Site menu"><nav className="drawer-links" aria-label="Site navigation">{items}<Link href="/login">Student login</Link><Link href="/#contact">Request counselling</Link></nav></MobileNavigation>
+      <nav className="desktop-links" aria-label="Main navigation">{links.map(item)}
+        <details className="site-resource-menu" ref={dropdown} onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }} onKeyDown={event => {
+          if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
+        }}><summary>More</summary><div onClick={() => { if (dropdown.current) dropdown.current.open = false; }}>{resources.map(item)}</div></details>
+      </nav>
+      <div className="desktop-actions"><Link className="text-action" href="/login">Student login</Link><Link href="/appointments" className="button">Request counselling <ArrowRight size={16} aria-hidden="true"/></Link></div>
+      <MobileNavigation title="Site menu"><nav className="drawer-links" aria-label="Site navigation">{links.map(item)}{resources.map(item)}<Link href="/login">Student login</Link><Link href="/appointments">Request counselling</Link></nav></MobileNavigation>
     </div>
   </header>;
 }

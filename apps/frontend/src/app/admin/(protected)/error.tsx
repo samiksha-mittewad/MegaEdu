@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { RefreshCw, ShieldCheck } from "lucide-react";
 
 export default function AdminError({ reset }: { reset: () => void }) {
@@ -8,7 +9,7 @@ export default function AdminError({ reset }: { reset: () => void }) {
       <h1 className="text-2xl font-bold text-slate-900">Administration is temporarily unavailable</h1>
       <p className="mt-3 text-slate-600">We couldn’t load your workspace. Please retry when the connection is restored.</p>
       <button className="button mt-6" onClick={reset}><RefreshCw size={17}/> Retry</button>
-      <a className="ml-4 text-sm text-blue-700" href="/admin/login">Back to sign in</a>
+      <Link className="ml-4 text-sm text-blue-700" href="/admin/login">Back to sign in</Link>
     </section>
   </main>;
 }

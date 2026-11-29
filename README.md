@@ -49,3 +49,7 @@ After onboarding a local database with the checked-in migrations, open `/student
 ## Counsellor workspace
 
 Sign in with staff OTP and open `/counsellor/dashboard`. Assign student cases through admin CRM before using the case workspace. See [Phase 6 counsellor workflows and API](docs/COUNSELLOR_PHASE6.md). The Phase 6 integration checks use the existing `RUN_STUDENT_DB_TESTS=1` flag.
+
+## Public website and content editor
+
+Set `SITE_URL` to the approved public origin to enable the sitemap and canonical URLs. Apply the checked-in migrations before serving the full site. Administrators can publish approved content at `/admin/content`. See [Phase 7 operating notes](docs/PUBLIC_SITE_PHASE7.md) for editorial controls, supported routes and remaining production approvals.

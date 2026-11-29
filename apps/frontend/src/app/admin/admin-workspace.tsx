@@ -11,7 +11,7 @@ import { SiteEditor } from "./site-editor";
 const icons = [Users, MessageSquare, UserCheck, CalendarDays, FileCheck2, Globe];
 const attentionLabels = ["New enquiries", "Documents awaiting review"];
 
-export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm }: { neet?: React.ReactNode; crm?: React.ReactNode; name: string; email: string; metrics: Record<string, number>; enquiries: { id: string; name: string; exam: string | null; status: string; createdAt: string }[] }) {
+export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm, editorial }: { editorial?: React.ReactNode; neet?: React.ReactNode; crm?: React.ReactNode; name: string; email: string; metrics: Record<string, number>; enquiries: { id: string; name: string; exam: string | null; status: string; createdAt: string }[] }) {
   const [leadSearch, setLeadSearch] = useState("");
   const [leadStatus, setLeadStatus] = useState("");
   const matchingLeads = enquiries.filter(lead => (lead.name + " " + (lead.exam ?? "")).toLowerCase().includes(leadSearch.toLowerCase()) && (!leadStatus || lead.status === leadStatus));
@@ -38,7 +38,7 @@ export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm }: {
     <a href={neet || crm ? "/admin/dashboard#admin-enquiries" : "#admin-enquiries"}><MessageSquare size={18} aria-hidden="true"/> Enquiries</a>
     <Link href="/admin/crm" aria-current={crm ? "page" : undefined}><ClipboardList size={18} aria-hidden="true"/> Admissions CRM</Link>
     <Link href="/admin/neet-predictor" aria-current={neet ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> NEET predictor</Link>
-    <a href={neet || crm ? "/admin/dashboard#admin-site" : "#admin-site"}><Globe size={18} aria-hidden="true"/> Website content</a>
+    <Link href="/admin/content" aria-current={editorial ? "page" : undefined}><Globe size={18} aria-hidden="true"/> Website content</Link>
   </>;
   return <div className="admin-shell">
     <a className="skip-link" href="#admin-content">Skip to workspace</a>
@@ -48,8 +48,8 @@ export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm }: {
       <div className="admin-rail-bottom"><Link href="/">Public website <ArrowUpRight size={14} aria-hidden="true"/></Link><Logout staff/></div>
     </aside>
     <main className="admin-main" id="admin-content" tabIndex={-1}>
-      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation><span>Administration <span aria-hidden="true">/</span> <b>{crm ? "Admissions CRM" : neet ? "NEET predictor" : "Overview"}</b></span></div><a className="admin-avatar" href={neet || crm ? "/admin/dashboard#admin-account" : "#admin-account"} aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
-      <div className="admin-content">{crm ?? neet ?? <>
+      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation><span>Administration <span aria-hidden="true">/</span> <b>{editorial ? "Website content" : crm ? "Admissions CRM" : neet ? "NEET predictor" : "Overview"}</b></span></div><a className="admin-avatar" href={neet || crm ? "/admin/dashboard#admin-account" : "#admin-account"} aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
+      <div className="admin-content">{editorial ?? crm ?? neet ?? <>
         <section className="admin-hero">
           <div><h1>Operations overview</h1><p>Welcome, {name || "Administrator"}. Review student registrations, enquiries and counselling activity.</p></div>
           <div><div className="admin-actions"><button className="button button-outline" disabled={pending} onClick={() => startTransition(() => router.refresh())}><RefreshCw size={16} aria-hidden="true"/>{pending ? "Refreshing…" : "Refresh overview"}</button><button className="button button-outline" onClick={exportSummary}><Download size={16} aria-hidden="true"/> Export summary</button></div><span role="status" className="sr-only">{pending ? "Updating dashboard figures…" : ""}</span></div>

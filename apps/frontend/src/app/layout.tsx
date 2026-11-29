@@ -1,3 +1,4 @@
+import { websiteOrigin } from "@/features/public-site/api";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -18,10 +19,11 @@ const jakarta = localFont({
   display: "swap",
 });
 
+const siteOrigin = websiteOrigin();
 export const metadata: Metadata = {
   title: "MEGA'S Education | Admission Counselling",
   description: "Personalised medical and engineering admission counselling for NEET, JEE and MHT-CET aspirants.",
-  metadataBase: new URL("https://example.com"),
+  metadataBase: siteOrigin ? new URL(siteOrigin) : undefined,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

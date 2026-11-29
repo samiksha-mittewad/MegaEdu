@@ -77,3 +77,7 @@ See the [Phase 5 architecture and audit](docs/STUDENT_PORTAL_ARCHITECTURE.md) an
 The counsellor dashboard and assigned-case workspace now provide counselling notes and sessions, student-visible guidance and action tasks, verified college recommendations, choice-order proposals, document requests and feedback, appointment management, discrete availability, and assignment-scoped notifications. The student portal uses the same records for guidance, task actions, documents and calendar. The CRM records counselling activity and keeps final verification and admission confirmation admin-controlled.
 
 See the [Phase 6 audit, API and remaining scope](docs/COUNSELLOR_PHASE6.md).
+
+## Phase 7 public website and CMS
+
+The public website uses approved editable pages, verified directories, anonymized aggregate enquiry reporting and production-host SEO configuration. The editor supports private drafts and previews, publication and withdrawal. Existing CRM, portal and NEET workflows continue to use their existing boundaries. See the [Phase 7 audit, workflow and verification](docs/PUBLIC_SITE_PHASE7.md).

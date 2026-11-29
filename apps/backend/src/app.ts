@@ -5,7 +5,7 @@ import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { toNodeHandler } from "better-auth/node";
 import { makeAuth } from "./portal-auth.js";
 import { mountStudentRecords } from "./student-records.js";
@@ -14,6 +14,7 @@ import { mountCrm } from "./modules/crm/routes.js";
 import { mountStudentPortal } from "./modules/student/routes.js";
 import { mountStudentServices } from "./modules/student/student-services.js";
 import { mountNeet } from "./modules/neet/routes.js";
+import { mountPublicSite } from "./modules/public-site/routes.js";
 import { mountCounsellorWorkspace } from "./modules/counsellor/routes.js";
 export const db = new PrismaClient();
 const studentAuth = makeAuth(db, false);
@@ -43,6 +44,7 @@ mountCrm(app, db, authorize);
 mountCounsellorWorkspace(app, db, authorize);
 mountStudentPortal(app, db, authorize);
 mountStudentServices(app, db, authorize);
+mountPublicSite(app, db, authorize);
 app.get("/health",(_req,res)=>res.json({success:true,data:{status:"ok",timestamp:new Date().toISOString()}}));
 app.get("/ready", async (_req, res) => {
   res.set("Cache-Control", "no-store");
@@ -56,16 +58,41 @@ app.get("/ready", async (_req, res) => {
     });
   }
 });
-const enquirySchema=z.object({name:z.string().trim().min(2).max(100),email:z.email(),phone:z.string().regex(/^[+0-9 ()-]{8,20}$/),exam:z.enum(["NEET","JEE","MHT_CET","OTHER"]),message:z.string().trim().max(1000).optional()});
+const enquirySchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.email().max(254),
+  phone: z.string().regex(/^[+0-9 ()-]{8,20}$/).refine(value => value.replace(/\D/g, "").length >= 8),
+  exam: z.enum(["NEET", "JEE", "MHT_CET", "OTHER"]), message: z.string().trim().max(1000).optional(),
+  website: z.object({ entryPoint: z.enum(["home", "contact", "appointments"]), consent: z.literal(true),
+    requestId: z.uuid(), company: z.literal("").optional() }).strict().optional(),
+}).strict();
 app.post("/api/v1/enquiries", async (req, res) => {
   const parsed = enquirySchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(422).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Check your contact details." } });
+  if (!parsed.success) return void res.status(422).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Check your contact details." } });
+  const { name, email, phone, exam, message, website } = parsed.data;
+  const data = { name, email: email.toLowerCase(), phone, exam, message: message || null, source: "WEBSITE" };
+  if (website && req.get("Origin") !== (process.env.FRONTEND_URL ?? "http://localhost:3000")) return void res.sendStatus(403);
+  if (!website) {
+    const lead = await db.lead.create({ data, select: { id: true } });
+    res.status(201).json({ success: true, data: { reference: lead.id } });
     return;
   }
-  const { name, email, phone, exam, message } = parsed.data;
-  const lead = await db.lead.create({ data: { name, email, phone, exam, message: message || null, source: "WEBSITE" }, select: { id: true } });
-  res.status(201).json({ success: true, data: { reference: lead.id } });
+  try {
+    const result = await db.$transaction(async tx => {
+      const duplicate = await tx.lead.findUnique({ where: { websiteRequestId: website.requestId },
+        select: { id: true, email: true, phone: true, websiteEntryPoint: true } });
+      if (duplicate) return duplicate.email === data.email && duplicate.phone === phone && duplicate.websiteEntryPoint === website.entryPoint ? duplicate : "conflict";
+      const recent = await tx.lead.count({ where: { email: data.email, source: "WEBSITE", createdAt: { gte: new Date(Date.now() - 15 * 60_000) } } });
+      if (recent >= 4) return "limited";
+      return tx.lead.create({ data: { ...data, websiteEntryPoint: website.entryPoint, websiteConsentAt: new Date(), websiteRequestId: website.requestId }, select: { id: true } });
+    }, { isolationLevel: "Serializable" });
+    if (result === "limited") return void res.set("Retry-After", "900").sendStatus(429);
+    if (result === "conflict") return void res.sendStatus(409);
+    res.status(201).json({ success: true, data: { reference: result.id } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) return void res.sendStatus(409);
+    throw error;
+  }
 });
 app.get("/api/v1/results", async (_req, res) => {
   const data = await db.successStory.findMany({

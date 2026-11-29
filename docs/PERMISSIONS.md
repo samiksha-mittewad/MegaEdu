@@ -42,3 +42,7 @@ For each new operation, declare the portal at registration, check permission bef
 | Preference changes | Counsellor proposes on a shared active-assignment list. Only the owner can apply a current proposal. |
 | Appointment and checklist operations | Active assignment. Final document verification and admission confirmation stay admin-controlled. |
 | Staff notifications | Exact active assignment; separate from the student inbox. |
+
+## Public website Phase 7
+
+Drafts, publication controls and enquiry aggregates require the admin portal. Writes enforce the configured frontend origin and publication records an audit event. Anonymous API reads expose only live content and verified directory fields. Website intake never exposes Lead contact details publicly. The existing student authorization boundary protects saved colleges.

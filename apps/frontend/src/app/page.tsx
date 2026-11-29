@@ -1,10 +1,13 @@
+import { publicApi, websiteOrigin } from "@/features/public-site/api";
 import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarCheck, Compass, FileCheck2, GraduationCap, MapPin, Stethoscope } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { Suspense } from "react";
 import { Skeleton } from "./ui/states";
 import { Enquiry, Results } from "./homepage-features";
 import { getPublicSite, PublicContact, PublicDirectory } from "./public-site";
 import { Brand, PublicNavigation } from "./ui/navigation";
+import { type Entry, type Page } from "@/features/public-site/content";
 import { HeroEntrance, Reveal } from "./ui/motion";
 
 const services = [
@@ -25,6 +28,15 @@ const faqs = [
   ["Which streams do you support?", "Medical, healthcare and engineering pathways, including NEET, JEE and MHT-CET counselling."],
 ];
 
+const origin = websiteOrigin();
+const homepage = () => publicApi<Entry>("public/content/home/home").catch(() => null);
+export async function generateMetadata() {
+  const entry = await homepage();
+  return { title: entry?.seoTitle || undefined, description: entry?.seoDescription || undefined,
+    alternates: origin ? { canonical: origin + "/" } : undefined,
+    openGraph: { title: entry?.seoTitle || "MEGA’S Education | Admission Counselling", url: origin ? origin + "/" : undefined } };
+}
+
 type SitePromise = ReturnType<typeof getPublicSite>;
 
 async function DirectoryContent({ site }: { site: SitePromise }) {
@@ -35,8 +47,25 @@ async function ContactLinks({ site }: { site: SitePromise }) {
   return <PublicContact content={(await site).content}/>;
 }
 
-export default function Home() {
+async function PublishedResources() {
+  const resources = await publicApi<Page<Entry>>("public/content/admission-guides").catch(() => null);
+  if (!resources?.items.length) return null;
+  return <section className="site-width section editorial">
+    <div className="section-heading"><h2>Admission guides</h2><Link className="text-action" href="/admission-guides">Browse all guides →</Link></div>
+    <ul className="space-y-4">{resources.items.slice(0, 3).map(item => <li key={item.slug}><Link className="text-action" href={`/admission-guides/${item.slug}`}>{item.title}</Link><p>{item.summary}</p></li>)}</ul>
+  </section>;
+}
+
+async function ApprovedLegalLinks() {
+  const catalog = await publicApi<{ pages: { kind: string; slug: string }[] }>("public/sitemap").catch(() => null);
+  const labels = { "privacy-policy": "Privacy policy", "terms-and-conditions": "Terms and conditions", disclaimer: "Disclaimer" };
+  return Object.entries(labels).filter(([key]) => catalog?.pages.some(item => item.kind === key && item.slug === key))
+    .map(([key, label]) => <Link href={`/${key}`} key={key}>{label}</Link>);
+}
+
+export default async function Home() {
   const site = getPublicSite();
+  const [home, publishedServices] = await Promise.all([homepage(), publicApi<Page<Entry>>("public/content/services").catch(() => null)]);
   return <>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <PublicNavigation/>
@@ -46,14 +75,14 @@ export default function Home() {
           <div className="hero-copy">
             <HeroEntrance>
               <p className="location"><MapPin size={15} aria-hidden="true"/> Akola, Maharashtra</p>
-              <h1>College decisions,<br/><em>made clearer.</em></h1>
-              <p className="hero-description">Personal admission counselling for medical and engineering aspirants. Understand your options, build a shortlist and know what to do next.</p>
-              <div className="action-row"><a className="button" href="#contact">Request counselling <ArrowRight size={18} aria-hidden="true"/></a><a className="button button-outline" href="#pathways">Explore pathways <ArrowDown size={16} aria-hidden="true"/></a></div>
+              <h1>{home?.title ?? <>College decisions,<br/><em>made clearer.</em></>}</h1>
+              <p className="hero-description">{home?.summary ?? "Personal admission counselling for medical and engineering aspirants. Understand your options, build a shortlist and know what to do next."}</p>
+              <div className="action-row"><a className="button" href="#contact">Request counselling <ArrowRight size={18} aria-hidden="true"/></a><Link className="button button-outline" href="/colleges">Explore colleges <ArrowDown size={16} aria-hidden="true"/></Link></div>
             </HeroEntrance>
             <Link className="text-action" href="/neet-college-predictor">NEET UG predictor <ArrowUpRight size={16} aria-hidden="true"/></Link>
           </div>
           <Reveal preset="image" className="hero-visual">
-            <div className="guide-sheet">
+            {home?.image ? <Image src={home.image} alt={home.imageAlt ?? ""} width={800} height={560} preload className="home-approved-image"/> : <div className="guide-sheet">
               <div className="guide-top"><span><Compass size={21} aria-hidden="true"/> Admissions guide</span><GraduationCap size={28} aria-hidden="true"/></div>
               <h2>Find your way forward.</h2>
               <ol>
@@ -62,10 +91,12 @@ export default function Home() {
                 <li><span>03</span><div><strong>Plan your next step</strong><small>Documents and counselling rounds</small></div></li>
               </ol>
               <a href="#process" className="text-action">See how counselling works <ArrowUpRight size={17} aria-hidden="true"/></a>
-            </div>
+            </div>}
           </Reveal>
         </div>
       </section>
+
+      {home?.content && <section className="site-width section editorial"><h2>About MEGA’S Education</h2><p className="whitespace-pre-wrap">{home.content}</p></section>}
 
       <section id="pathways" className="site-width section">
         <Reveal><div className="section-heading"><p className="eyebrow">Course pathways</p><h2>Explore what comes next.</h2><p>Start with the field you’re interested in and bring your questions to a counsellor.</p></div></Reveal>
@@ -77,8 +108,8 @@ export default function Home() {
 
       <section id="services" className="section surface-muted">
         <div className="site-width editorial">
-          <Reveal><div className="section-heading"><p className="eyebrow">Counselling services</p><h2>Support for the decisions that matter.</h2><p>Start wherever you are in the admissions process.</p><a href="#contact" className="text-action">Talk to a counsellor <ArrowUpRight size={17} aria-hidden="true"/></a></div></Reveal>
-          <div className="service-list">{services.map(({ icon: Icon, title, text }) => <article key={title}><span className="service-icon"><Icon size={22} aria-hidden="true"/></span><div><h3>{title}</h3><p>{text}</p></div></article>)}</div>
+          <Reveal><div className="section-heading"><p className="eyebrow">Counselling services</p><h2>Support for the decisions that matter.</h2><p>Start wherever you are in the admissions process.</p><a href="#contact" className="text-action">Talk to a counsellor <ArrowUpRight size={17} aria-hidden="true"/></a><Link href="/services" className="text-action">Browse services →</Link></div></Reveal>
+          <div className="service-list">{publishedServices?.items.length ? publishedServices.items.slice(0, 4).map(item => <article key={item.slug}><span className="service-icon"><Compass size={22} aria-hidden="true"/></span><div><h3><Link href={`/services/${item.slug}`}>{item.title}</Link></h3><p>{item.summary}</p></div></article>) : services.map(({ icon: Icon, title, text }) => <article key={title}><span className="service-icon"><Icon size={22} aria-hidden="true"/></span><div><h3>{title}</h3><p>{text}</p></div></article>)}</div>
         </div>
       </section>
 
@@ -87,6 +118,7 @@ export default function Home() {
         <div className="guide-sheet neet-home-guide"><GraduationCap size={27} aria-hidden="true"/><h3>Plan your next admission step</h3><p className="field-hint">Check where official MBBS and BDS allotment records are available.</p><div className="action-row mt-4"><Link className="button" href="/neet-college-predictor">Try the predictor <ArrowRight size={17} aria-hidden="true"/></Link><Link className="button button-outline" href="/medical-colleges">Explore medical colleges</Link></div></div>
       </section>
       <Results/>
+      <Suspense fallback={null}><PublishedResources/></Suspense>
       <Suspense fallback={<div className="site-width section"><Skeleton label="Loading college listings and consultancy information"/></div>}><DirectoryContent site={site}/></Suspense>
 
       <section id="process" className="site-width section editorial">
@@ -117,7 +149,7 @@ export default function Home() {
       <div className="site-width footer-grid">
         <div><Brand inverse/><p>Admissions counselling in Akola, Maharashtra.</p></div>
         <nav aria-label="Explore"><strong>Explore</strong><a href="#pathways">Course pathways</a><a href="#colleges">College directory</a><a href="#results">Student outcomes</a><Link href="/neet-college-predictor">NEET predictor</Link></nav>
-        <nav aria-label="Support"><strong>Support</strong><a href="#contact">Request counselling</a><a href="#faq">FAQs</a><a href="#about">About MEGA’S</a></nav>
+        <nav aria-label="Support"><strong>Support</strong><a href="#contact">Request counselling</a><a href="#faq">FAQs</a><Link href="/about">About MEGA’S</Link><Suspense fallback={null}><ApprovedLegalLinks/></Suspense></nav>
         <div><strong>Contact</strong><Suspense><ContactLinks site={site}/></Suspense><a href="#contact">Send an enquiry</a></div>
       </div>
       <div className="site-width footer-bottom">© 2026 MEGA’S Education and Multiple Services Pvt. Ltd.</div>
