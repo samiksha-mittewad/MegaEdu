@@ -33,3 +33,7 @@ Place approved portraits in `apps/frontend/public/results/` using neutral filena
 ### Production readiness
 
 All supplied credentials are local-development placeholders. Authentication, staff MFA, object-storage authorization, malware scanning, legal policies and payment audit controls must pass the documented production-readiness gates before launch.
+
+## NEET historical data
+
+Apply the additive migrations with `pnpm --filter @megas/backend exec prisma migrate deploy`. Start the frontend and backend with `pnpm dev`. The NEET predictor at `/neet-college-predictor` reads the currently approved PostgreSQL dataset. The admin workspace is at `/admin/neet-predictor`. See [data pipeline](docs/NEET_DATA_PIPELINE.md), [coverage](docs/NEET_DATA_COVERAGE.md) and [admin import](docs/NEET_ADMIN_IMPORT_GUIDE.md).

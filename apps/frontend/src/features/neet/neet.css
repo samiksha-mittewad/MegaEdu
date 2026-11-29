@@ -139,3 +139,6 @@
 .neet-form progress::-webkit-progress-value { background: var(--blue); transition: width var(--normal) var(--ease); }
 .neet-form progress::-moz-progress-bar { background: var(--blue); }
 .neet-filter-dialog .drawer-top { position: sticky; top: -1rem; z-index: 1; background: var(--white); }
+
+.neet-badge[data-kind="Within published closing rank"] { background: var(--green-tint); color: var(--green); }
+.neet-badge[data-kind="Above published closing rank"] { background: var(--warning-tint); color: #754300; }

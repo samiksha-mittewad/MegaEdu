@@ -1,8 +1,7 @@
 import { jsPDF } from "jspdf";
-import { catalogue, findCollege, findOption } from "./fixtures";
 import { type PredictionReportService, type PredictionSession, disclaimer } from "./model";
 
-function createDocument(title: string) {
+function createDocument(title: string, historical: boolean) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   let y = 31;
   let page = 0;
@@ -14,7 +13,7 @@ function createDocument(title: string) {
     doc.setFontSize(13);
     doc.text("MEGA'S Education", 15, 9);
     doc.setFontSize(9);
-    doc.text("DEMONSTRATION REPORT — NOT OFFICIAL ADMISSION GUIDANCE", 15, 16);
+    doc.text(historical ? "HISTORICAL COMPARISON — NOT OFFICIAL ADMISSION GUIDANCE" : "DEMONSTRATION REPORT — NOT OFFICIAL ADMISSION GUIDANCE", 15, 16);
     doc.setTextColor(35, 52, 74);
     page++;
     y = 31;
@@ -68,33 +67,40 @@ function createDocument(title: string) {
       doc.setPage(index);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      doc.text(`Synthetic data | Page ${index} of ${page}`, 15, 289);
+      doc.text(`${historical ? "Historical observations" : "Synthetic data"} | Page ${index} of ${page}`, 15, 289);
     }
     doc.save(filename);
   } };
 }
 
-export async function exportReport(session: PredictionSession, shortlist: string[]) {
-  const report = createDocument("NEET UG college planning report");
+export async function exportReport(session: PredictionSession, shortlist: string[], catalogue: import("./model").Catalogue) {
+  const findCollege = (id: string) => catalogue.colleges.find(row => row.id === id);
+  const findOption = (id: string) => catalogue.options.find(row => row.id === id);
+  const report = createDocument("NEET UG college planning report", Boolean(session.historicalMatches));
   const { input } = session;
   report.write(`NEET ${input.year} | AIR ${input.air} | ${input.course} | ${input.authority}`);
   report.write([input.quota || "Any quota", input.round || "Any round", input.ownership.join(", "), input.states.join(", "), input.location, input.budget ? `INR ${input.budget} annual tuition cap` : ""].filter(Boolean).join(" | "));
-  report.write("Demonstration recommendations", true);
+  report.write(session.historicalMatches ? "Historical comparison" : "Demonstration recommendations", true);
   if (!session.optionIds.length) report.write("No examples matched the selected preferences.");
   const recommendations = session.optionIds.flatMap(id => {
     const option = findOption(id);
     if (!option) return [];
     const college = findCollege(option.collegeId);
-    const history = catalogue.cutoffs.filter(row => row.optionId === id);
-    return [[college?.name ?? "Not available", `${option.course} / ${option.quota}`, option.classification,
+    const match = session.historicalMatches?.[id];
+    const history = match?.records ?? catalogue.cutoffs.filter(row => row.optionId === id);
+    return [[college?.name ?? "Not available", `${option.course} / ${option.quota}`, match?.classification ?? option.classification,
       history.length ? history.map(row => `${row.year}: ${row.close} (${row.rankType})`).join(" / ") : "Not available"]];
   });
-  if (recommendations.length) report.table(["College (fictional)", "Course / quota", "Demo class", "Historical closing ranks"], recommendations);
+  if (recommendations.length) report.table([session.historicalMatches ? "College" : "College (fictional)", "Course / quota", "Classification", "Historical closing ranks"], recommendations);
   report.write("Shortlisted colleges", true);
   report.write(shortlist.map(id => findCollege(id)?.name).filter(Boolean).join(", ") || "No colleges saved.");
   report.write("About the data", true);
-  report.write(`Dataset: ${session.dataset}. ${disclaimer} Fees are annual tuition only. Check MCC and Maharashtra CET Cell for official notices.`);
-  report.save("megas-neet-demonstration-report.pdf");
+  report.write(`Dataset: ${session.dataset}. ${session.historicalMatches ? "Published closing AIR for the completed cohort and earlier comparable years. Historical classifications are not probabilities or admission guarantees." : disclaimer} Fees are annual tuition only. Check MCC and Maharashtra CET Cell for official notices.`);
+  if (session.historicalMatches) {
+    report.write("Official publications", true);
+    for (const publication of new Set(Object.values(session.historicalMatches).flatMap(match => match.records.map(row => row.source)))) report.write(publication);
+  }
+  report.save(session.historicalMatches ? "megas-neet-historical-comparison.pdf" : "megas-neet-demonstration-report.pdf");
 }
 
 export const demoReportService: PredictionReportService = { download: exportReport };

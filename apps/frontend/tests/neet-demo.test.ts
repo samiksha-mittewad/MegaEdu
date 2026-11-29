@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { initial, parseCsv, rowKey, validateRecord } from "../src/features/neet/admin-model";
-import { catalogue } from "../src/features/neet/fixtures";
+import { demoCatalogue as catalogue } from "../src/features/neet/fixtures";
 import { authorityQuotas, defaults, predictionSchema } from "../src/features/neet/model";
 import { demoService } from "../src/features/neet/service";
+import { matchHistoricalAir, officialCatalogueSchema } from "../src/features/neet/historical";
 
 describe("NEET demonstration", () => {
   it("requires a safe positive AIR and distinct authority quota choices", () => {
@@ -42,5 +43,37 @@ describe("NEET demonstration", () => {
     expect(validateRecord("cutoffs", { ...row, collegeCode: "unknown" }, codes).errors).toHaveProperty("collegeCode");
     expect(validateRecord("cutoffs", { ...row, opening: "99999999" }, codes).errors).toHaveProperty("closing");
     expect(rowKey("cutoffs", { ...row, collegeCode: row.collegeCode.toUpperCase() })).toBe(rowKey("cutoffs", row));
+  });
+});
+
+describe("historical AIR matching", () => {
+  const row = (year: number, close: number, rankType: "AIR" | "State merit rank" = "AIR") => ({
+    id: "test-" + year + "-" + rankType.toLowerCase().replaceAll(" ", "-"), optionId: "test-seat", year, rankType,
+    open: 1, close, source: "https://mcc.nic.in/archive-ug/", verified: true,
+  });
+
+  it("compares like-for-like AIR and excludes target cycle and unverified rows", () => {
+    const rows = [row(2022, 100), row(2024, 200), row(2026, 1000), row(2025, 500, "State merit rank"), { ...row(2023, 500), verified: false }];
+    expect(matchHistoricalAir(rows, "test-seat", 100, 2026)).toMatchObject({ classification: "Likely", referenceClosingAir: 150 });
+    expect(matchHistoricalAir(rows, "test-seat", 150, 2026)).toMatchObject({ classification: "Possible", referenceClosingAir: 150 });
+    expect(matchHistoricalAir(rows, "test-seat", 201, 2026)).toMatchObject({ classification: "Ambitious" });
+    expect(matchHistoricalAir(rows, "test-seat", 201, 2027).classification).toBe("Possible");
+    expect(matchHistoricalAir(rows, "test-seat", 100, 2024).classification).toBe("Insufficient Data");
+    expect(matchHistoricalAir(rows, "other", 100, 2027).referenceClosingAir).toBeNull();
+  });
+
+  it("rejects unofficial URLs and duplicate or inverted cutoff entries", () => {
+    const catalogue = {
+      version: "test",
+      colleges: [{ id: "test-college", name: "Synthetic validator test", city: "Test", state: "Maharashtra", ownership: "Government" }],
+      options: [{ id: "test-seat", collegeId: "test-college", course: "MBBS", authority: "MCC", quota: "All India", round: "Round 1", category: "Open", tuitionPaise: null, intake: null, duration: null }],
+      cutoffs: [row(2022, 100)],
+    };
+    expect(officialCatalogueSchema.safeParse(catalogue).success).toBe(true);
+    for (const cutoffs of [
+      [{ ...row(2022, 100), source: "https://mcc.nic.in.example.test/cutoffs.pdf" }],
+      [{ ...row(2022, 100), open: 101 }],
+      [row(2022, 100), { ...row(2022, 100), id: "duplicate" }],
+    ]) expect(officialCatalogueSchema.safeParse({ ...catalogue, cutoffs }).success).toBe(false);
   });
 });

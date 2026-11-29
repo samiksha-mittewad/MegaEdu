@@ -53,6 +53,7 @@ model User {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   student         StudentProfile?
+  neetPredictions NeetSavedPrediction[]
   counsellor      CounsellorProfile?
   sessions        Session[]
   auditLogs       AuditLog[]
@@ -333,4 +334,52 @@ model AuditLog {
   createdAt    DateTime @default(now())
   actor        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
   @@index([resourceType, resourceId, createdAt])
+}
+
+model NeetDataset {
+  version      String   @id
+  checksum     String   @unique
+  catalogue    Json
+  createdAt    DateTime @default(now())
+  approvedAt   DateTime?
+  stagedBy     String
+  approvedBy   String?
+  cutoffs      NeetCutoff[]
+  publication  NeetPublication?
+  predictions  NeetSavedPrediction[]
+}
+
+model NeetCutoff {
+  datasetVersion String
+  optionId       String
+  year           Int
+  rankType       String
+  openingRank    Int
+  closingRank    Int
+  sourceUrl      String
+  sourceSha256   String
+  dataset        NeetDataset @relation(fields: [datasetVersion], references: [version], onDelete: Restrict)
+
+  @@id([datasetVersion, optionId, year, rankType])
+  @@index([datasetVersion, year, rankType])
+}
+
+model NeetPublication {
+  id        Int       @id
+  version   String    @unique
+  updatedAt DateTime  @updatedAt
+  dataset   NeetDataset @relation(fields: [version], references: [version], onDelete: Restrict)
+}
+
+model NeetSavedPrediction {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  datasetVersion String
+  dataset        NeetDataset @relation(fields: [datasetVersion], references: [version], onDelete: Restrict)
+  input          Json
+  result         Json
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

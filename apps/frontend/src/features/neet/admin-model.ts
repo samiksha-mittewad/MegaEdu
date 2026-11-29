@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { catalogue, findOption } from "./fixtures";
+import { demoCatalogue as catalogue } from "./fixtures";
+
+const findOption = (id: string) => catalogue.options.find(option => option.id === id);
 import { authorities, authorityQuotas, courses, ownerships, quotas, rounds } from "./model";
 
 export type DraftRecord = Record<string, string>;

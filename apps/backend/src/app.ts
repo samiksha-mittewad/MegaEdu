@@ -10,6 +10,7 @@ import { toNodeHandler } from "better-auth/node";
 import { makeAuth } from "./portal-auth.js";
 import { mountStudentRecords } from "./student-records.js";
 import { makePortalAuthorization } from "./authorization.js";
+import { mountNeet } from "./modules/neet/routes.js";
 const db = new PrismaClient();
 const studentAuth = makeAuth(db, false);
 const staffAuth = makeAuth(db, true);
@@ -31,6 +32,7 @@ app.use(pinoHttp({
 }));
 app.all("/api/auth/student/*splat", toNodeHandler(studentAuth));
 app.all("/api/auth/staff/*splat", toNodeHandler(staffAuth));
+mountNeet(app, db, authorize);
 app.use(express.json({limit:"1mb"}));
 mountStudentRecords(app, db, authorize);
 app.get("/health",(_req,res)=>res.json({success:true,data:{status:"ok",timestamp:new Date().toISOString()}}));

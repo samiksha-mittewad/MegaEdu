@@ -1,4 +1,6 @@
 import type { Catalogue, College, Cutoff, SeatOption } from "./model";
+import { officialCatalogueSchema } from "./historical";
+import officialData from "./official-data.json";
 
 const colleges: College[] = [
   { id: "demo-sahyadri", name: "Sahyadri Medical Institute", city: "Pune", state: "Maharashtra", ownership: "Government" },
@@ -25,6 +27,14 @@ const cutoffs: Cutoff[] = options.flatMap((option, index) => option.classificati
   return { id: `${option.id}-${year}`, optionId: option.id, year, rankType: option.authority === "MCC" ? "AIR" : "State merit rank", open: Math.floor(close * .7), close, source: "MEGA’S synthetic fixture", verified: false };
 }));
 
-export const catalogue: Catalogue = { colleges, options, cutoffs, version: "demo-v1" };
-export const findCollege = (id: string) => colleges.find(college => college.id === id);
-export const findOption = (id: string) => options.find(option => option.id === id);
+export const demoCatalogue: Catalogue = { colleges, options, cutoffs, version: "demo-v1" };
+const official = officialCatalogueSchema.parse(officialData);
+export const officialMode = official.cutoffs.length > 0;
+export const catalogue: Catalogue = officialMode ? {
+  ...official,
+  options: official.options.map(option => ({ ...option, classification: "Insufficient Data", estimatedClosingRank: null })),
+} : demoCatalogue;
+const collegesById = new Map(catalogue.colleges.map(college => [college.id, college]));
+const optionsById = new Map(catalogue.options.map(option => [option.id, option]));
+export const findCollege = (id: string) => collegesById.get(id);
+export const findOption = (id: string) => optionsById.get(id);

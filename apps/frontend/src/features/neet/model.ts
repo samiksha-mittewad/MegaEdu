@@ -8,14 +8,16 @@ export const rounds = ["Round 1", "Round 2", "Round 3", "Stray vacancy"] as cons
 export const categories = ["Open", "EWS", "OBC-NCL", "SC", "ST", "Not specified"] as const;
 export const stateCategories = ["Open", "EWS", "OBC", "SC", "ST", "VJ/DT", "NT", "SBC", "Other", "Not specified"] as const;
 export const states = ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"] as const;
-export const examYears = ["2026", "2025", "2024", "2023"] as const;
-export const classifications = ["Likely", "Possible", "Ambitious", "Insufficient Data"] as const;
+export const examYears = ["2027", "2026", "2025", "2024", "2023", "2022"] as const;
+export const classifications = ["Likely", "Possible", "Ambitious", "Insufficient Data", "Within published closing rank", "Above published closing rank"] as const;
 export type Classification = typeof classifications[number];
 export const explanations: Record<Classification, string> = {
   Likely: "Your rank is within a more favourable range in this demonstration.",
   Possible: "Your rank is near the illustrated historical closing range.",
   Ambitious: "This option may be more competitive in the illustrated data.",
   "Insufficient Data": "Comparable historical information is unavailable.",
+  "Within published closing rank": "The entered rank met the published closing rank.",
+  "Above published closing rank": "The entered rank exceeded the published closing rank.",
 };
 
 export const authorityQuotas: Record<typeof authorities[number], readonly typeof quotas[number][]> = {
@@ -82,6 +84,9 @@ export interface PredictionSession {
   input: PredictionInput;
   optionIds: string[];
   dataset: string;
+  limitation?: string | null;
+  total?: number;
+  historicalMatches?: Record<string, import("./historical").HistoricalMatch>;
 }
 
 export interface Catalogue {
@@ -103,7 +108,7 @@ export interface StudentPredictorService {
 }
 
 export interface PredictionReportService {
-  download(session: PredictionSession, shortlistedCollegeIds: string[]): Promise<void>;
+  download(session: PredictionSession, shortlistedCollegeIds: string[], catalogue: Catalogue): Promise<void>;
 }
 
 export const number = (value: number) => value.toLocaleString("en-IN");

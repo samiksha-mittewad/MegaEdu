@@ -1,5 +1,7 @@
 # NEET UG predictor frontend
 
+Phase 3 supersedes the demo and local-file activation below. The operational pages now consume the published PostgreSQL snapshot and fail closed. See [Phase 3 backend integration](NEET_BACKEND_INTEGRATION.md).
+
 ## Implementation plan
 
 Reuse Phase 1.5 navigation, workspace authorization, form tokens, loading states and Motion. Add a single typed synthetic catalogue behind a mock service. Build the public flow first, share it with the student workspace and add a separate staff-only demo workspace. Verify forms, local planning tools, reports and role boundaries before handing off.
@@ -26,3 +28,13 @@ Student enquiries use the existing message and contact fields. A consent-led pre
 ## Verification
 
 Frontend ESLint, TypeScript, six Vitest tests and the Next.js production build passed. Chromium exercised the predictor wizard, direct results entry, responsive layout and mobile filters, college details, comparison, shortlist, keyboard choice ordering, CSV and PDF downloads, student session history, the admin login boundary, CSV duplicate review, Excel preview and validation, and local dataset restore. The exported files were inspected for the PDF warning and the synthetic CSV labels.
+
+## Historical-data mode
+
+The predictor can now use a reviewed 2022–2026 dataset in `apps/frontend/src/features/neet/official-data.json`. The checked-in file has no published records yet, so the existing clearly labelled demonstration remains available.
+
+For each official MCC or Maharashtra CET Cell publication, record the final publication URL and cycle, then extract aggregate opening and closing ranks by institution, course, authority, quota, allotted category, round and rank type. Preserve separate ranks for AIR and state merit. Resolve institution IDs consistently across years and retain separate options when cohorts differ. Use finalized postings and distinguish each file's cycle coverage. Preserve unavailable tuition, intake and other optional facts as null unless separately sourced. Candidate names, application numbers and other personal records should never enter the bundled data.
+
+The input is validated in `historical.ts`. It requires unique stable IDs, valid college and option references, 2022–2026 years, approved HTTPS source hosts and one cutoff per cohort, rank type and year. This validation checks structure and provenance fields. Verify each aggregate against the cited publication before committing any data. A verified dataset activates historical mode and the UI displays its covered years and source links.
+
+Historical comparisons use only verified AIR from the exact option in cycles earlier than the selected year. The reference closing AIR is the median of those observations. At least two comparable years are required for classification. Likely means AIR reached every observed closing rank, Possible means it reached some, and Ambitious means it reached none. These are descriptive observations. State merit records remain available in the cutoff explorer and never drive an AIR classification. Select 2027 to include verified 2026 cutoffs in its historical comparison.

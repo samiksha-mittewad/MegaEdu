@@ -36,7 +36,7 @@ export function PublicDirectory({ site }: { site: Awaited<ReturnType<typeof getP
       <div className="site-width">
         <div className="section-heading"><p className="eyebrow">College directory</p><h2>Explore verified listings.</h2><p>Use the college name, location or type to narrow the directory.</p></div>
         <div className="mt-6">{site.colleges.length ? <CollegeDirectory colleges={site.colleges}/> : <EmptyState title={site.unavailable ? "College listings are temporarily unavailable" : "Verified listings are being prepared"}>{site.unavailable ? "Try again shortly." : "Ask a counsellor about narrowing your options."}</EmptyState>}</div>
-        <Link className="text-action mt-3" href="/medical-colleges">Browse demonstration medical colleges →</Link>
+        <Link className="text-action mt-3" href="/medical-colleges">Browse medical colleges →</Link>
       </div>
     </section>
     <section id="testimonials" className="site-width section editorial">

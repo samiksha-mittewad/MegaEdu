@@ -9,7 +9,7 @@ import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { Reveal } from "@/app/ui/motion";
 import { Skeleton } from "@/app/ui/states";
 import { authorities, authorityQuotas, categories, courses, examYears, fee, href, number, ownerships, predictionSchema, rounds, stateCategories, states, type PredictionInput } from "./model";
-import { demoService } from "./service";
+import { predictPublished } from "./prediction-api";
 import { Notice } from "./shared";
 import { usePredictions } from "./state";
 
@@ -63,11 +63,11 @@ export function PredictorLanding({ student }: { student?: boolean }) {
       })}</div>
     </section></Reveal>
     <section className="neet-section neet-split">
-      <div><p className="eyebrow">Authorities and courses</p><h2>Understand who runs counselling.</h2><p>MCC coordinates designated national counselling seats. Maharashtra’s State CET Cell runs state counselling. This demo illustrates MBBS and BDS seats and configurable quotas. Check official notices for applicable rules.</p></div>
-      <div className="neet-panel"><BookOpen size={21} aria-hidden="true"/><h3>Check official notices</h3><p>Use official sources for current rules, registration, seat matrices and allotment records.</p><div className="action-row"><a className="text-action" href="https://mcc.nic.in/">MCC</a><a className="text-action" href="https://cetcell.mahacet.org/">Maharashtra CET Cell</a><Link className="text-action" href={href("colleges", student)}>Browse demo colleges</Link></div></div>
+      <div><p className="eyebrow">Authorities and courses</p><h2>Understand who runs counselling.</h2><p>MCC coordinates designated national counselling seats. Maharashtra’s State CET Cell runs state counselling. Coverage includes MBBS and BDS where records are available. Check official notices for applicable rules.</p></div>
+      <div className="neet-panel"><BookOpen size={21} aria-hidden="true"/><h3>Check official notices</h3><p>Use official sources for current rules, registration, seat matrices and allotment records.</p><div className="action-row"><a className="text-action" href="https://mcc.nic.in/">MCC</a><a className="text-action" href="https://cetcell.mahacet.org/">Maharashtra CET Cell</a><Link className="text-action" href={href("colleges", student)}>Browse colleges</Link></div></div>
     </section>
     <section className="neet-section neet-split"><div><p className="eyebrow">Questions</p><h2>Before you start.</h2><Link className="text-action" href="/#contact">Talk to a counsellor <ArrowRight size={16} aria-hidden="true"/></Link></div>
-      <div className="questions"><details><summary>Does this predict my admission?</summary><p>No. The data and recommendation labels are simulated.</p></details><details><summary>Do I need an account?</summary><p>The demonstration is open to everyone. Your form and result history remain in this tab until refresh.</p></details><details><summary>Are fees the total cost?</summary><p>Illustrated fees refer to annual tuition only. Check official fee orders for other charges.</p></details></div>
+      <div className="questions"><details><summary>Does this predict my admission?</summary><p>No. Completed rounds compare your rank with published cutoff records. The comparison is not an admission probability.</p></details><details><summary>Do I need an account?</summary><p>The predictor is open to everyone. Your form and result history remain in this tab until refresh.</p></details><details><summary>Are fees the total cost?</summary><p>Annual tuition refers to annual tuition only. Check official fee orders for other charges.</p></details></div>
     </section>
   </>;
 }
@@ -106,12 +106,12 @@ function PredictionForm({ student }: { student?: boolean }) {
     const request = new AbortController();
     controller.current = request;
     try {
-      const session = await demoService.predict(input, request.signal);
+      const session = await predictPublished(input, request.signal);
       if (request.signal.aborted) return;
       sessions.setDraft(input);
       sessions.add(session);
       router.push(href("results", student));
-    } catch { if (!request.signal.aborted) setFailure("The demonstration could not load. Please retry."); }
+    } catch { if (!request.signal.aborted) setFailure("The comparison could not load. Please retry."); }
   }
   return <section id="prediction-form" className="neet-section neet-form-shell">
     <div className="neet-form-sidebar"><p className="eyebrow">Build a prediction</p><h2>Tell us what matters.</h2><ol className="neet-step-list">{steps.map((label, index) => <li key={label} aria-current={step === index ? "step" : undefined}><span>{index + 1}</span>{label}</li>)}</ol></div>
@@ -126,10 +126,10 @@ function PredictionForm({ student }: { student?: boolean }) {
       {step === 0 && <>
         <p className="field-hint">Enter your rank as it appears on your scorecard. Marks are optional and are never converted into rank.</p>
         <div className="form-grid">{select("year", "Exam year", examYears)}{numeric("air", "All India Rank (required)", "AIR ranks you among all candidates.")}{numeric("marks", "Marks (optional)", "Enter your reported marks. A verified year-specific scoring limit is unavailable.")}{numeric("categoryRank", "Category rank (optional)", "Your rank within the relevant category, separate from AIR.")}</div>
-        <details className="neet-disclosure"><summary>AIR vs category rank</summary><p>AIR is your overall rank. Category rank applies within a specific category. This demo uses AIR only for display and reference.</p></details>
+        <details className="neet-disclosure"><summary>AIR vs category rank</summary><p>AIR is your overall rank. Category rank applies within a specific category. AIR is compared only against published AIR records. State merit rankings are separate.</p></details>
       </>}
       {step === 1 && <>
-        <p className="field-hint">The selected authority’s category can filter matching fixture labels. Domicile and other indicators do not determine eligibility in this demo.</p>
+        <p className="field-hint">The selected authority’s category filters matching seat labels. Domicile and other indicators do not determine eligibility here.</p>
         <div className="form-grid">
           {authorityField()}
           {select("domicile", "Domicile (optional)", states, "Not specified")}
@@ -145,7 +145,7 @@ function PredictionForm({ student }: { student?: boolean }) {
       {step === 2 && <>
         <div className="form-grid">
           {authorityField()}
-          {select("quota", "Quota", authorityQuotas[authority], "Any demo quota")}
+          {select("quota", "Quota", authorityQuotas[authority], "Any quota")}
           {select("round", "Counselling round", rounds, "Any round")}{select("course", "Course", courses)}
           {numeric("budget", "Maximum annual tuition (INR)", "Tuition only. Hostel and other charges are excluded.")}
           <label className="field-label">City or state preference<input className="field" maxLength={100} placeholder="e.g. Pune" {...register("location")}/></label>
@@ -164,7 +164,7 @@ function PredictionForm({ student }: { student?: boolean }) {
         <Notice/>
       </>}
       </div>
-      {isSubmitting && <Skeleton label="Preparing demonstration results" rows={2}/>}
+      {isSubmitting && <Skeleton label="Preparing results" rows={2}/>}
       {failure && <p className="feedback" data-tone="error" role="alert">{failure}</p>}
       <div className="action-row">
         {step > 0 && <button type="button" className="button button-outline" disabled={isSubmitting} onClick={() => jump(step - 1)}>Back</button>}

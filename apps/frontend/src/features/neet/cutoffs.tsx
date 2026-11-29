@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/app/ui/states";
 import { PageControls } from "./browse";
-import { catalogue, findCollege, findOption } from "./fixtures";
+import { useCatalogue } from "./catalogue";
 import { href, number, type Cutoff } from "./model";
 import { Notice, PageHeading, SelectField } from "./shared";
 
@@ -24,13 +24,15 @@ export function downloadCsv(filename: string, rows: (string | number)[][]) {
 const fields = { year: "Year", state: "State", course: "Course", category: "Seat category", quota: "Quota", round: "Round", authority: "Authority", rankType: "Rank type" } as const;
 type Field = keyof typeof fields;
 const columns = ["College", "Year", "Course", "Authority", "Quota", "Category", "Round", "Rank type", "Opening", "Closing", "Source", "Verification"];
-const mapped = catalogue.cutoffs.flatMap(cutoff => {
-  const option = findOption(cutoff.optionId);
-  const college = option && findCollege(option.collegeId);
-  return option && college ? [{ ...option, ...cutoff, college, state: college.state, year: String(cutoff.year) }] : [];
-});
+
 
 export function Cutoffs({ student, collegeId, admin = false }: { student?: boolean; collegeId?: string; admin?: boolean }) {
+  const { catalogue, findCollege, findOption, officialMode } = useCatalogue();
+  const mapped = catalogue.cutoffs.flatMap(cutoff => {
+    const option = findOption(cutoff.optionId);
+    const college = option && findCollege(option.collegeId);
+    return option && college ? [{ ...option, ...cutoff, college, state: college.state, year: String(cutoff.year) }] : [];
+  });
   const rows = mapped.filter(row => !collegeId || row.collegeId === collegeId);
   const [filters, setFilters] = useState<Partial<Record<Field, string>>>({});
   const [search, setSearch] = useState("");
@@ -41,7 +43,7 @@ export function Cutoffs({ student, collegeId, admin = false }: { student?: boole
   ).sort((a,b) => sort === "name" ? a.college.name.localeCompare(b.college.name) : sort === "closing" ? a.rankType.localeCompare(b.rankType) || a.close - b.close : Number(b.year) - Number(a.year));
   const size = 8;
   return <>
-    {!collegeId && !admin && <><PageHeading title="Historical cutoff explorer" description="Explore synthetic opening and closing ranks by seat, year and counselling round."/><Notice/></>}
+    {!collegeId && !admin && <><PageHeading title="Historical cutoff explorer" description="Explore published opening and closing ranks by seat, year and round."/><Notice/></>}
     <div className="neet-panel neet-section neet-cutoff-controls">
       <div className="neet-filter-grid">
         {!collegeId && <label className="field-label">College name<input className="field" type="search" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }}/></label>}
@@ -49,14 +51,14 @@ export function Cutoffs({ student, collegeId, admin = false }: { student?: boole
         <label className="field-label">Sort by<select className="field" value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}><option value="recent">Newest year</option><option value="name">College name</option><option value="closing">Closing rank by type</option></select></label>
       </div>
       <div className="action-row mt-4"><button type="button" className="button button-outline" onClick={() => { setFilters({}); setSearch(""); setSort("recent"); setPage(1); }}>Reset filters</button>
-        <button type="button" className="button button-outline" disabled={!matching.length} onClick={() => downloadCsv("demonstration-neet-cutoffs.csv", [columns, ...matching.map(row => [row.college.name, row.year, row.course, row.authority, row.quota, row.category, row.round, row.rankType, row.open, row.close, row.source, "DEMONSTRATION — not verified"])])}>Export demo CSV</button></div>
+        <button type="button" className="button button-outline" disabled={!matching.length} onClick={() => downloadCsv(officialMode ? "historical-neet-cutoffs.csv" : "demonstration-neet-cutoffs.csv", [columns, ...matching.map(row => [row.college.name, row.year, row.course, row.authority, row.quota, row.category, row.round, row.rankType, row.open, row.close, row.source, row.verified ? "Official source" : "DEMONSTRATION — not verified"])])}>{officialMode ? "Export CSV" : "Export demo CSV"}</button></div>
     </div>
-    <p className="field-hint my-3" role="status">{matching.length} matching synthetic records</p>
+    <p className="field-hint my-3" role="status">{matching.length} matching {officialMode ? "published" : "synthetic"} records</p>
     {matching.length ? <div className="neet-table-wrap" tabIndex={0} role="region" aria-label="Historical cutoff table"><table className="neet-table">
       <thead><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
       <tbody>{matching.slice((page - 1) * size, page * size).map(row => <tr key={row.id}>
         <th scope="row">{admin ? row.college.name : <Link href={href("colleges", student) + "/" + row.collegeId}>{row.college.name}</Link>}</th>
-        <td>{row.year}</td><td>{row.course}</td><td>{row.authority}</td><td>{row.quota}</td><td>{row.category}</td><td>{row.round}</td><td>{row.rankType}</td><td>{number(row.open)}</td><td>{number(row.close)}</td><td>{row.source}</td><td>Synthetic · Unverified</td>
+        <td>{row.year}</td><td>{row.course}</td><td>{row.authority}</td><td>{row.quota}</td><td>{row.category}</td><td>{row.round}</td><td>{row.rankType}</td><td>{number(row.open)}</td><td>{number(row.close)}</td><td>{row.verified ? <a href={row.source}>Official allotment file</a> : row.source}</td><td>{row.verified ? "Official source" : "Synthetic · Unverified"}</td>
       </tr>)}</tbody>
     </table></div> : <EmptyState title="No historical examples match">Try another year, quota or round.</EmptyState>}
     <PageControls count={matching.length} page={page} size={size} onPage={setPage}/>

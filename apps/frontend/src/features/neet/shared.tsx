@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { ArrowRight, Bookmark, GitCompareArrows, Info } from "lucide-react";
 import type { ReactNode } from "react";
-import { disclaimer, href, type Classification, type Tool } from "./model";
+import { href, type Classification, type Tool } from "./model";
+import { useCatalogue } from "./catalogue";
 import { usePlan } from "./state";
 
 export function Notice({ children }: { children?: ReactNode }) {
-  return <div className="neet-notice"><Info size={19} aria-hidden="true"/><p><strong>Demonstration</strong> {children ?? disclaimer}</p></div>;
+  const { catalogue, officialMode } = useCatalogue();
+  return <div className="neet-notice"><Info size={19} aria-hidden="true"/><p><strong>{officialMode && !children ? "Historical comparison" : "Data availability"}</strong> {children ?? (officialMode ? `Published record years in this dataset: ${Array.from(new Set(catalogue.cutoffs.map(row => row.year))).sort().join(", ")}. Coverage varies by seat and round. Historical ranks do not determine eligibility or guarantee admission.` : "No reviewed official dataset has been published. Historical comparisons will appear when verified data are available.")}</p></div>;
 }
 
 const links: { tool: Tool; label: string }[] = [
@@ -26,7 +28,7 @@ export function ToolNav({ current, student }: { current: Tool; student?: boolean
   </nav>;
 }
 
-export function PageHeading({ eyebrow = "NEET UG · Demonstration", title, description }: { eyebrow?: string; title: string; description?: string }) {
+export function PageHeading({ eyebrow = "NEET UG · Historical records", title, description }: { eyebrow?: string; title: string; description?: string }) {
   return <header className="neet-heading"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{description}</p></header>;
 }
 

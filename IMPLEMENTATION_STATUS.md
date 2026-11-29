@@ -45,3 +45,9 @@ The public website, auth screens and role-based workspaces use a shared design s
 ## Phase 2 NEET predictor frontend
 
 The public predictor, medical catalogue and cutoff explorer use explicitly synthetic fixtures. College comparison, shortlist and choice order operate locally. PDF reports are downloadable demonstration files, and student history remains temporary. Admin catalogue edits, imports and version restores are simulated within the existing authenticated workspace. See [NEET frontend and integration contracts](docs/NEET_FRONTEND.md).
+
+The predictor also supports a reviewed historical dataset and cohort-based AIR comparison. Historical mode is pending the official 2022–2026 source records. The demo fallback is labelled and kept separate.
+
+## Phase 3 historical NEET foundation
+
+The live NEET surface now reads reviewed PostgreSQL publications, returns explicit insufficient-data responses, and compares completed rounds with published same-cohort ranks. Admin staging, independent approval, publication, rollback and opt-in saved comparisons are implemented. Official acquisition is blocked by HTTP 403 in this workspace. Real data, model evaluation, rule-backed eligibility and forecast release remain pending. See [coverage](docs/NEET_DATA_COVERAGE.md).
