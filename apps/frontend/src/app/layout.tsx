@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./portal-workspace.css";
+import "../features/neet/neet.css";
+import { PredictionProvider } from "../features/neet/state";
 
 const inter = localFont({
   src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
@@ -23,5 +25,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`${inter.variable} ${jakarta.variable}`}><body>{children}</body></html>;
+  return <html lang="en" className={`${inter.variable} ${jakarta.variable}`}><body><PredictionProvider>{children}</PredictionProvider></body></html>;
 }

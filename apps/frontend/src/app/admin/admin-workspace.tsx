@@ -11,7 +11,7 @@ import { SiteEditor } from "./site-editor";
 const icons = [Users, MessageSquare, UserCheck, CalendarDays, FileCheck2, Globe];
 const attentionLabels = ["New enquiries", "Documents awaiting review"];
 
-export function AdminWorkspace({ name, email, metrics, enquiries }: { name: string; email: string; metrics: Record<string, number>; enquiries: { id: string; name: string; exam: string | null; status: string; createdAt: string }[] }) {
+export function AdminWorkspace({ name, email, metrics, enquiries, neet }: { neet?: React.ReactNode; name: string; email: string; metrics: Record<string, number>; enquiries: { id: string; name: string; exam: string | null; status: string; createdAt: string }[] }) {
   const [leadSearch, setLeadSearch] = useState("");
   const [leadStatus, setLeadStatus] = useState("");
   const matchingLeads = enquiries.filter(lead => (lead.name + " " + (lead.exam ?? "")).toLowerCase().includes(leadSearch.toLowerCase()) && (!leadStatus || lead.status === leadStatus));
@@ -32,11 +32,12 @@ export function AdminWorkspace({ name, email, metrics, enquiries }: { name: stri
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const navigation = <>
-    <Link href="/admin/dashboard" aria-current="page"><LayoutGrid size={18} aria-hidden="true"/> Overview</Link>
-    <a href="#admin-students"><Users size={18} aria-hidden="true"/> Students</a>
-    <a href="#admin-summary"><BarChart3 size={18} aria-hidden="true"/> Summary</a>
-    <a href="#admin-enquiries"><MessageSquare size={18} aria-hidden="true"/> Enquiries</a>
-    <a href="#admin-site"><Globe size={18} aria-hidden="true"/> Website content</a>
+    <Link href="/admin/dashboard" aria-current={neet ? undefined : "page"}><LayoutGrid size={18} aria-hidden="true"/> Overview</Link>
+    <a href={neet ? "/admin/dashboard#admin-students" : "#admin-students"}><Users size={18} aria-hidden="true"/> Students</a>
+    <a href={neet ? "/admin/dashboard#admin-summary" : "#admin-summary"}><BarChart3 size={18} aria-hidden="true"/> Summary</a>
+    <a href={neet ? "/admin/dashboard#admin-enquiries" : "#admin-enquiries"}><MessageSquare size={18} aria-hidden="true"/> Enquiries</a>
+    <Link href="/admin/neet-predictor" aria-current={neet ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> NEET predictor</Link>
+    <a href={neet ? "/admin/dashboard#admin-site" : "#admin-site"}><Globe size={18} aria-hidden="true"/> Website content</a>
   </>;
   return <div className="admin-shell">
     <a className="skip-link" href="#admin-content">Skip to workspace</a>
@@ -46,8 +47,8 @@ export function AdminWorkspace({ name, email, metrics, enquiries }: { name: stri
       <div className="admin-rail-bottom"><Link href="/">Public website <ArrowUpRight size={14} aria-hidden="true"/></Link><Logout staff/></div>
     </aside>
     <main className="admin-main" id="admin-content" tabIndex={-1}>
-      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation><span>Administration <span aria-hidden="true">/</span> <b>Overview</b></span></div><a className="admin-avatar" href="#admin-account" aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
-      <div className="admin-content">
+      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation><span>Administration <span aria-hidden="true">/</span> <b>{neet ? "NEET predictor" : "Overview"}</b></span></div><a className="admin-avatar" href={neet ? "/admin/dashboard#admin-account" : "#admin-account"} aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
+      <div className="admin-content">{neet ?? <>
         <section className="admin-hero">
           <div><h1>Operations overview</h1><p>Welcome, {name || "Administrator"}. Review student registrations, enquiries and counselling activity.</p></div>
           <div><div className="admin-actions"><button className="button button-outline" disabled={pending} onClick={() => startTransition(() => router.refresh())}><RefreshCw size={16} aria-hidden="true"/>{pending ? "Refreshing…" : "Refresh overview"}</button><button className="button button-outline" onClick={exportSummary}><Download size={16} aria-hidden="true"/> Export summary</button></div><span role="status" className="sr-only">{pending ? "Updating dashboard figures…" : ""}</span></div>
@@ -68,6 +69,7 @@ export function AdminWorkspace({ name, email, metrics, enquiries }: { name: stri
         <AdminStudentRecords/>
         <SiteEditor/>
         <section id="admin-account" className="admin-account"><span className="admin-metric-icon"><ShieldCheck size={22}/></span><div><h2>Signed-in account</h2><p>{name}</p><p>{email}</p></div><Link href="/admin/forgot-password">Reset password <ArrowUpRight size={16}/></Link></section>
+      </>}
       </div>
     </main>
   </div>;

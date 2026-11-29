@@ -16,7 +16,7 @@ Phase 1 stabilizes the uploaded Next.js and Express monorepo. Existing public an
 | Reporting | Current admin totals, filters and summary CSV. | Historical analytics, finance reports and auditable reporting workflows. |
 | Meetings, plans and payments | Prisma schema and meeting count. | Scheduling, payment ledger workflows, refunds and application state management. |
 | Community and communication | Public preview, community/post schema and SMTP authentication messages. | Member portal, access controls, moderation, messaging and notification workflows. |
-| NEET predictor, historical cutoffs and admission management | No operational implementation. | Separate later phases. |
+| NEET predictor, historical cutoffs and admission management | NEET predictor and historical cutoff frontend demos. | Production prediction, official datasets and admission management. |
 | Infrastructure | Compose definitions, PostgreSQL-backed Prisma, SMTP integration with Mailpit; liveness and database readiness probes. | Private MinIO, image provenance/pinning, production proxy and infrastructure, CI. |
 
 ## Security and compatibility findings
@@ -41,3 +41,7 @@ Phase 1 stabilizes the uploaded Next.js and Express monorepo. Existing public an
 ## Phase 1.5 frontend refinement
 
 The public website, auth screens and role-based workspaces use a shared design system, responsive navigation, and contextual loading and feedback states. Existing endpoints provide the enquiry, record, publication and assignment data. See the [UI/UX audit](docs/UI_UX_AUDIT.md) for scope and content boundaries.
+
+## Phase 2 NEET predictor frontend
+
+The public predictor, medical catalogue and cutoff explorer use explicitly synthetic fixtures. College comparison, shortlist and choice order operate locally. PDF reports are downloadable demonstration files, and student history remains temporary. Admin catalogue edits, imports and version restores are simulated within the existing authenticated workspace. See [NEET frontend and integration contracts](docs/NEET_FRONTEND.md).

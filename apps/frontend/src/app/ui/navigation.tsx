@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -27,9 +28,10 @@ export function MobileNavigation({ title, children }: { title: string; children:
   </div>;
 }
 
-const links = [{ href: "#pathways", label: "Pathways" }, { href: "#services", label: "Services" }, { href: "#colleges", label: "Colleges" }, { href: "#results", label: "Results" }, { href: "#about", label: "About" }];
+const links = [{ href: "#pathways", label: "Pathways" }, { href: "#services", label: "Services" }, { href: "#colleges", label: "Colleges" }, { href: "#results", label: "Results" }, { href: "/neet-college-predictor", label: "NEET predictor" }];
 
 export function PublicNavigation() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
   useEffect(() => {
@@ -44,13 +46,15 @@ export function PublicNavigation() {
       window.removeEventListener("hashchange", hash);
     };
   }, []);
-  const items = links.map(link => <a key={link.href} href={link.href} aria-current={active === link.href ? "location" : undefined}>{link.label}</a>);
+  const items = links.map(link => link.href.startsWith("#") ?
+    <Link key={link.href} href={"/" + link.href} aria-current={pathname === "/" && active === link.href ? "location" : undefined}>{link.label}</Link> :
+    <Link key={link.href} href={link.href} aria-current={pathname.startsWith(link.href) ? "page" : undefined}>{link.label}</Link>);
   return <header className="site-header" data-scrolled={scrolled}>
     <div className="site-width site-nav">
       <Brand/>
       <nav className="desktop-links" aria-label="Main navigation">{items}</nav>
-      <div className="desktop-actions"><Link className="text-action" href="/login">Student login</Link><a href="#contact" className="button">Request counselling <ArrowRight size={16} aria-hidden="true"/></a></div>
-      <MobileNavigation title="Site menu"><nav className="drawer-links" aria-label="Site navigation">{items}<Link href="/login">Student login</Link><a href="#contact">Request counselling</a></nav></MobileNavigation>
+      <div className="desktop-actions"><Link className="text-action" href="/login">Student login</Link><Link href="/#contact" className="button">Request counselling <ArrowRight size={16} aria-hidden="true"/></Link></div>
+      <MobileNavigation title="Site menu"><nav className="drawer-links" aria-label="Site navigation">{items}<Link href="/login">Student login</Link><Link href="/#contact">Request counselling</Link></nav></MobileNavigation>
     </div>
   </header>;
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { LayoutDashboard } from "lucide-react";
@@ -12,7 +13,7 @@ import { StudentResults } from "./student/student-results";
 
 export type Portal = "student" | "admin" | "counsellor";
 
-export async function PortalDashboard({ portal, profile = false, results = false }: { portal: Portal; profile?: boolean; results?: boolean }) {
+export async function PortalDashboard({ portal, profile = false, results = false, neet }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode }) {
   const cookie = (await headers()).get("cookie") ?? "";
   const login = portal === "student" ? "/login" : "/admin/login";
   const origin = process.env.API_URL ?? "http://127.0.0.1:4000";
@@ -33,9 +34,10 @@ export async function PortalDashboard({ portal, profile = false, results = false
     name={data.name} email={data.email} isProfile={profile}
     completion={data.profile?.profileCompletion ?? 0}
     counsellor={data.profile?.assignments[0]?.counsellor.displayName}
+    neet={neet}
     results={results ? <StudentResults/> : undefined}
   />;
-  if (portal === "admin") return <AdminWorkspace name={data.name} email={data.email} metrics={data.metrics} enquiries={data.enquiries}/>;
+  if (portal === "admin") return <AdminWorkspace name={data.name} email={data.email} metrics={data.metrics} enquiries={data.enquiries} neet={neet}/>;
   const navigation = <><Link href="/counsellor/dashboard" aria-current="page"><LayoutDashboard size={18} aria-hidden="true"/> Overview</Link><Link href="/">Public website</Link><Logout staff/></>;
   return <div className="counsellor-shell">
     <a className="skip-link" href="#counsellor-content">Skip to workspace</a>

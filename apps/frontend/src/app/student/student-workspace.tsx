@@ -7,6 +7,7 @@ import { StudentSubmissions } from "../student-records";
 
 type Props = {
   results?: React.ReactNode;
+  neet?: React.ReactNode;
   name: string;
   email: string;
   isProfile: boolean;
@@ -17,15 +18,16 @@ type Props = {
 const links = [
   { href: "/student/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/student/profile", label: "My profile", icon: UserRound },
+  { href: "/student/neet", label: "NEET predictor", icon: GraduationCap },
   { href: "/student/results", label: "Results & success stories", icon: GraduationCap },
   { href: "/#services", label: "Counselling services", icon: BookOpen },
 ];
 
-export function StudentWorkspace({ name, email, isProfile, completion, counsellor, results }: Props) {
+export function StudentWorkspace({ name, email, isProfile, completion, counsellor, results, neet }: Props) {
   const displayName = name.trim() || "Student";
   const firstName = displayName.split(/\s+/)[0];
   const initials = displayName.split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join("");
-  const current = results ? "/student/results" : isProfile ? links[1].href : links[0].href;
+  const current = neet ? "/student/neet" : results ? "/student/results" : isProfile ? links[1].href : links[0].href;
 
   const navigation = links.map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={current === href ? "page" : undefined}><Icon size={18} aria-hidden="true"/><span>{label}</span></Link>);
   return <div className="student-shell">
@@ -42,12 +44,12 @@ export function StudentWorkspace({ name, email, isProfile, completion, counsello
       <header className="student-top">
         <div className="flex min-w-0 items-center gap-3">
           <MobileNavigation title="Student menu"><nav className="drawer-links" aria-label="Student navigation">{navigation}<Link href="/#contact">Get support</Link><Logout staff={false}/></nav></MobileNavigation>
-          <span>Student portal <span aria-hidden="true">/</span> <b>{results ? "Results" : isProfile ? "My profile" : "Overview"}</b></span>
+          <span>Student portal <span aria-hidden="true">/</span> <b>{neet ? "NEET tools" : results ? "Results" : isProfile ? "My profile" : "Overview"}</b></span>
         </div>
         <Link href="/student/profile" aria-label="Open my profile" className="student-avatar">{initials}</Link>
       </header>
       <div className="student-content">
-        {results ?? (isProfile ? <>
+        {neet ?? results ?? (isProfile ? <>
           <div className="student-title"><h1>My profile</h1><p>Your verified student account details.</p></div>
           <section className="student-panel student-account" aria-label="Account details">
             <div className="student-account-head"><span className="student-avatar">{initials}</span><div><h2>{displayName}</h2><p>Student account</p></div></div>
@@ -63,6 +65,7 @@ export function StudentWorkspace({ name, email, isProfile, completion, counsello
             <section className="student-panel"><span className="student-icon"><UserRound size={21}/></span><h3>Profile completion</h3><div className="student-progress"><progress value={completion} max={100} aria-label="Profile completion"/><strong>{completion}%</strong></div><Link href="/student/profile">View my profile <ArrowRight size={16}/></Link></section>
             <section className="student-panel"><span className="student-icon student-icon-gold"><MessageCircle size={21}/></span><h3>My counsellor</h3><p>{counsellor ?? "A counsellor hasn’t been assigned yet."}</p><Link href="/#contact">{counsellor ? "Contact support" : "Ask about counselling"} <ArrowRight size={16}/></Link></section>
           </div>
+          <section className="student-panel student-guide"><span className="student-icon"><GraduationCap size={21} aria-hidden="true"/></span><div><h3>Plan medical college options</h3><p>Explore the NEET UG demonstration, compare colleges and open your local shortlist.</p><div className="action-row"><Link href="/student/neet">Open NEET predictor <ArrowRight size={16} aria-hidden="true"/></Link><Link href="/student/neet/saved">Shortlist</Link><Link href="/student/neet/compare">Compare</Link><Link href="/student/neet/choices">Choice builder</Link></div></div></section>
           <PreparationChecklist account={email}/>
           <section className="student-panel student-guide"><span className="student-icon"><BookOpen size={21}/></span><div><h3>Explore your options</h3><p>Find guidance for medical and engineering admissions.</p></div><Link href="/#services">Explore services <ArrowUpRight size={16}/></Link></section>
         </>)}
