@@ -60,3 +60,7 @@ Drafts, publication controls and enquiry aggregates require the admin portal. Wr
 ## Phase 9 engagement
 
 The existing role and assignment gates remain in force. See the [communication permission matrix](COMMUNICATION_PERMISSIONS.md).
+
+## Phase 10 aggregate analytics
+
+Active, verified staff using the MFA-protected admin portal can read and export operational aggregates when they hold the admin or super administrator role. Only super administrators can read and export finance aggregates. Analytics does not grant any additional access to individual operational records. The API audits finance reads and all report exports.

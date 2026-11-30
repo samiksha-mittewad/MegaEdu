@@ -5,6 +5,12 @@ export const verified = { status: "CONFIRMED", verifiedAt: { not: null } } as co
 export const audit = (tx: Prisma.TransactionClient, actorId: string, action: string, resourceType: string, resourceId: string) =>
   tx.auditLog.create({ data: { actorId, action, resourceType, resourceId } });
 
+export function settlement(contracted: number, credits: number, writeOffs: number, gross: number, refunds: number) {
+  const due = contracted - credits - writeOffs;
+  const net = gross - refunds;
+  return { due, net, outstanding: due - net };
+}
+
 export async function balance(tx: Prisma.TransactionClient, studentPlanId: string) {
   const [plan, instalments, collected, refunded, adjustments] = await Promise.all([
     tx.studentPlan.findFirst({ where: { id: studentPlanId, packageVersionId: { not: null } },
@@ -22,8 +28,7 @@ export async function balance(tx: Prisma.TransactionClient, studentPlanId: strin
   const refunds = refunded._sum.amountPaise ?? 0;
   const credits = adjustments.find(item => item.kind === "CREDIT")?._sum.amountPaise ?? 0;
   const writeOffs = adjustments.find(item => item.kind === "WRITE_OFF")?._sum.amountPaise ?? 0;
-  const due = contracted - credits - writeOffs;
-  return { plan, contracted, due, credits, writeOffs, gross, refunds, net: gross - refunds, outstanding: due - gross + refunds,
+  return { plan, contracted, credits, writeOffs, gross, refunds, ...settlement(contracted, credits, writeOffs, gross, refunds),
     instalments: instalments.map(({ allocations, credits: appliedCredits, ...item }) => ({ ...item,
       outstanding: item.amountPaise - [...allocations, ...appliedCredits].reduce((sum, part) => sum + part.amountPaise, 0) })) };
 }

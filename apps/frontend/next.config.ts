@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
       { source: "/api/v1/enquiries", destination: api + "/api/v1/enquiries" },
       { source: "/api/v1/public/site", destination: api + "/api/v1/public/site" },
       { source: "/api/v1/admin/site", destination: api + "/api/v1/admin/site" },
+      { source: "/api/v1/admin/analytics/:path*", destination: api + "/api/v1/admin/analytics/:path*" },
       { source: "/api/v1/admin/content/:path*", destination: api + "/api/v1/admin/content/:path*" },
       { source: "/api/v1/student/portal/:path*", destination: api + "/api/v1/student/portal/:path*" },
       { source: "/api/v1/records/:path*", destination: api + "/api/v1/records/:path*" },

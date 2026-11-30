@@ -89,3 +89,7 @@ The public catalogue and authenticated workspaces now support versioned packages
 ## Phase 9 engagement
 
 Phase 9 adds membership and moderated community discussions, assignment-scoped messaging and private questions, targeted publications and event registration, approved resource bookmarks and visibility, support tickets, and in-app notices. It extends the existing community, student, resource and notification models. See the [Phase 9 architecture and audit](docs/COMMUNITY_ARCHITECTURE.md) and [test report](docs/PHASE_9_TEST_REPORT.md).
+
+## Phase 10 reporting foundation
+
+The administration workspace now includes live operational reports, date-period comparisons, admission cycle filtering, category breakdowns and audited aggregate CSV exports. Super administrators have a separate cash-collections report sourced from the Phase 8 ledger. See [Phase 10 coverage, metric contracts and open work](docs/ANALYTICS_PHASE10.md). Saved and scheduled reports, additional exports and advanced analytics remain open.

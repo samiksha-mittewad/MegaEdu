@@ -29,3 +29,7 @@ Protected app routes use 401 for a missing session and 403 for the wrong role or
 - Use 400 for malformed input, 401 for missing or expired authentication, 403 for insufficient permission, 404 for absent or intentionally hidden resources, 409 for conflicts, 413 for size limits, 422 for semantic validation, 429 for rate limits and 503 for unavailable dependencies.
 - For new pagination, put explicit cursor/continuation metadata in the response. Keep request correlation in the `X-Request-ID` header and return UTC ISO timestamps.
 - Keep existing v1 success shapes and Better Auth protocol stable. Introduce a versioned endpoint or opt-in representation before migrating a consumer that relies on a legacy payload. Add contract and authorization tests when adding a route.
+
+### Administration analytics
+
+See the [Phase 10 analytics contracts](ANALYTICS_PHASE10.md#api-and-permissions) for the report catalogue, date range and admission-cycle filters, response and CSV formats, and the super administrator finance boundary.
