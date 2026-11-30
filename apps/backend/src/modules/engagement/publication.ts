@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { z } from "zod";
 import { audit, body, conflict, id, invalid, link, missing, page, profile, time, title, transaction, type PortalRouter } from "./common.js";
 
-const target = z.object({ communityId: id.optional(), exam: z.string().trim().min(1).max(80).optional(),
+const target = z.object({ exam: z.string().trim().min(1).max(80).optional(),
   admissionYear: z.number().int().min(2000).max(2100).optional(), packageId: id.optional() }).strict();
 const info = { title, body, category: title.optional(), sourceUrl: link.optional(), target, publishAt: time, expiresAt: time.optional(), important: z.boolean().default(false) };
 const inputSchema = z.discriminatedUnion("kind", [
@@ -84,11 +84,7 @@ export function mountPublications(app: Express, db: PrismaClient, office: Portal
   }));
   office.router.post("/publications/audience", office.route(async (req, res) => {
     const input = target.parse(req.body);
-    const where = eligible(input);
-    const community = input.communityId ? await db.community.findFirst({ where: { id: input.communityId, active: true } }) : null;
-    if (input.communityId && !community) throw missing();
-    const count = await db.studentProfile.count({ where: { AND: [where, ...(community ? [eligible({ packageId: community.requiredPlanId,
-      admissionYear: community.admissionYear })] : [])] } });
+    const count = await db.studentProfile.count({ where: eligible(input) });
     res.json({ count });
   }));
   office.router.post("/publications", office.route(async (req, res, actor) => {
@@ -98,7 +94,6 @@ export function mountPublications(app: Express, db: PrismaClient, office: Portal
     if (input.kind === "EVENT" && (!input.venue && !input.meetingUrl || input.startsAt <= new Date() ||
       input.closesAt < input.publishAt || input.closesAt > input.startsAt || input.endsAt <= input.startsAt)) throw invalid("Check the venue and date order.");
     const row = await transaction(db, async tx => {
-      if (input.target.communityId && !await tx.community.findFirst({ where: { id: input.target.communityId, active: true } })) throw missing();
       if (input.target.packageId && !await tx.counsellingPlan.findUnique({ where: { id: input.target.packageId } })) throw missing();
       const { target: audience, title, body, kind, category, sourceUrl, publishAt, expiresAt, important } = input;
       const event = input.kind === "EVENT" ? { startsAt: input.startsAt, endsAt: input.endsAt, closesAt: input.closesAt,

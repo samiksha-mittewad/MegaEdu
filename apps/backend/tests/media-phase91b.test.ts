@@ -53,6 +53,8 @@ describe.runIf(process.env.RUN_STUDENT_DB_TESTS === "1")("CMS media consent and 
     const jpeg = await sharp({ create: { width: 24, height: 24, channels: 3, background: "teal" } }).jpeg().withMetadata({ orientation: 1 }).toBuffer();
     await client.post(upload).type("image/jpeg").send(jpeg).expect(401);
     await client.post(upload).set(regular).type("image/jpeg").send(Buffer.from("Not an image")).expect(415);
+    await client.post(upload).set(regular).type("image/jpeg").send(jpeg.subarray(0, 12)).expect(422);
+    await client.post(upload).set(regular).type("image/jpeg").send(Buffer.alloc(8 * 1024 * 1024 + 1)).expect(413);
     const saved = await client.post(upload).set(regular).type("image/jpeg").send(jpeg).expect(201);
     const image = saved.body.id as string;
     ids.push(image);
@@ -102,6 +104,36 @@ describe.runIf(process.env.RUN_STUDENT_DB_TESTS === "1")("CMS media consent and 
     await action("achievement", story.body.id, "submit").set(regular).send({}).expect(204);
     await action("achievement", story.body.id, "approve").set(role).send(approval).expect(422);
     expect(await db.auditLog.count({ where: { actorId: owner, action: "CMS_MEDIA_WITHDRAW", resourceId: image } })).toBe(1);
+    const replacement = await client.post(upload).set(regular).type("image/jpeg").send(jpeg).expect(201);
+    const newId = replacement.body.id as string;
+    ids.push(newId);
+    await client.get(base + "/media/" + newId + "/preview").set(regular).expect(200);
+    await action("media", newId, "publish").set(role).send({}).expect(409);
+    const draftPage = { ...editorial, mediaId: newId };
+    await client.put("/api/v1/admin/content/draft").set(regular).send(draftPage).expect(204);
+    await client.post("/api/v1/admin/content/services/" + pageSlug + "/publish").set(role).send({ approved: true }).expect(422);
+    await action("media", newId, "submit").set(regular).send({}).expect(204);
+    await action("media", newId, "approve").set(role).send(approval).expect(204);
+    await action("media", newId, "publish").set(role).send({}).expect(204);
+    await client.post("/api/v1/admin/content/services/" + pageSlug + "/publish").set(role).send({ approved: true }).expect(204);
+    const replacementUrl = (await client.get(page).expect(200)).body.image as string;
+    expect(replacementUrl).not.toBe(visible!.photoPath);
+    const secondSlug = "qa-" + randomUUID();
+    ids.push(secondSlug);
+    await client.put("/api/v1/admin/content/draft").set(regular).send({ ...draftPage, slug: secondSlug }).expect(204);
+    await client.post("/api/v1/admin/content/services/" + secondSlug + "/publish").set(role).send({ approved: true }).expect(204);
+    await client.get(replacementUrl).expect(200);
+    await action("media", newId, "archive").set(regular).send({}).expect(403);
+    await action("media", newId, "archive").set(role).send({}).expect(204);
+    await action("media", newId, "publish").set(role).send({}).expect(409);
+    await client.get(replacementUrl).expect(404);
+    for (const url of [page, "/api/v1/public/content/services/" + secondSlug]) {
+      const archived = await client.get(url).expect(200);
+      expect(archived.body.image).toBeUndefined();
+      expect(archived.body.title).toBe("QA test content");
+    }
+    await client.get(base + "/media/" + newId + "/preview").set(role).expect(200);
+    expect(await db.auditLog.count({ where: { actorId: owner, action: "CMS_MEDIA_ARCHIVE", resourceId: newId } })).toBe(1);
     const importEntry = { ...storyFields, displayName: "QA Import " + randomUUID(), mediaId: null };
     expect((await importAchievementDrafts(db, [importEntry])).count).toBe(1);
     const imported = await db.websiteContent.findFirstOrThrow({ where: { body: { path: ["displayName"], equals: importEntry.displayName } } });

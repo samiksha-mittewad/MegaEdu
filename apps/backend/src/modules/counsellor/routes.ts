@@ -1,3 +1,4 @@
+import { indiaDay } from "../crm/daily-work.js";
 import { checkService } from "../commercial/ledger.js";
 import { CommercialError } from "../commercial/rules.js";
 import { Prisma, type PrismaClient } from "@prisma/client";
@@ -87,23 +88,22 @@ export function mountCounsellorWorkspace(app: Express, db: PrismaClient, authori
     const scope = studentScope(userId);
     const owner = { userId, active: true };
     const now = new Date();
-    const [profile, students, leads, meetings, tasks, followUps, completedSessions, applications, admissions, responses] = await db.$transaction([
+    const { start, end } = indiaDay(now);
+    const [profile, students, meetings, tasks, followUps, recentAssignments, responses] = await db.$transaction([
       db.counsellorProfile.findUnique({ where: { userId }, select: { displayName: true, specialisation: true, active: true } }),
       db.studentProfile.count({ where: scope }),
-      db.lead.count({ where: { owner, status: { notIn: ["CONVERTED", "LOST"] } } }),
       db.meeting.findMany({ where: { counsellor: owner, student: scope, status: "SCHEDULED", startsAt: { gte: now } }, orderBy: { startsAt: "asc" }, select: selectMeeting, take: 30 }),
       db.counsellingEntry.findMany({ where: { assignment: assignmentScope(userId), kind: "TASK", archivedAt: null },
         select: { ...staffFields, student: { select: { id: true, firstName: true, lastName: true } } }, orderBy: { dueAt: "asc" }, take: 100 }),
-      db.crmTask.findMany({ where: { lead: { owner }, completedAt: null }, orderBy: { dueAt: "asc" },
+      db.crmTask.findMany({ where: { lead: { owner, status: { notIn: ["CONVERTED", "LOST"] } }, completedAt: null, dueAt: { lt: end } }, orderBy: { dueAt: "asc" },
         select: { id: true, title: true, dueAt: true, lead: { select: { name: true } } }, take: 100 }),
-      db.meeting.count({ where: { counsellor: owner, status: "COMPLETED" } }),
-      db.crmApplication.count({ where: { student: scope } }),
-      db.crmApplication.count({ where: { student: scope, status: "CONFIRMED" } }),
+      db.counsellorAssignment.findMany({ where: { ...assignmentScope(userId), assignedAt: { gte: new Date(start.getTime() - 6 * 86_400_000), lte: now } },
+        select: { id: true, assignedAt: true, student: { select: { id: true, firstName: true, lastName: true } } }, orderBy: { assignedAt: "desc" }, take: 10 }),
       db.counsellingEntry.findMany({ where: { assignment: assignmentScope(userId), archivedAt: null, visible: true, response: { not: null } },
         select: { id: true, title: true, response: true, updatedAt: true, student: { select: { id: true, firstName: true, lastName: true } } },
         orderBy: { updatedAt: "desc" }, take: 15 }),
     ]);
-    ok(res, { profile, students, leads, meetings, tasks, followUps, completedSessions, applications, admissions, responses, asOf: now });
+    ok(res, { profile, students, meetings, tasks, followUps, recentAssignments, responses, asOf: now });
   }));
   const alerts = (userId: string) => ({ counsellorAssignment: assignmentScope(userId) });
   staff.router.get("/notifications", staff.route(async (_req, res, userId) => {

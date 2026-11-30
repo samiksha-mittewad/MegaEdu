@@ -6,9 +6,9 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export function Brand({ inverse = false }: { inverse?: boolean }) {
-  return <Link className={inverse ? "brand brand-inverse" : "brand"} href="/" aria-label="MEGA’S Education home">
+  return <Link className={inverse ? "brand brand-inverse" : "brand"} href="/">
     <span className="brandmark" aria-hidden="true">M</span>
-    <span>MEGA’S<small>EDUCATION</small></span>
+    <span>MEGA’S <small>EDUCATION</small><span className="sr-only"> home</span></span>
   </Link>;
 }
 
@@ -29,7 +29,7 @@ export function MobileNavigation({ title, children }: { title: string; children:
 }
 
 const links = [{ href: "/about", label: "About" }, { href: "/services", label: "Services" }, { href: "/courses", label: "Courses" }, { href: "/colleges", label: "Colleges" }];
-const resources = [{ href: "/communities", label: "Student communities" }, { href: "/education-resources", label: "Educational resources" }, { href: "/counselling-packages", label: "Counselling packages" }, { href: "/admission-guides", label: "Admission guides" }, { href: "/blogs", label: "Articles" },
+const resources = [{ href: "/education-resources", label: "Educational resources" }, { href: "/counselling-packages", label: "Counselling packages" }, { href: "/admission-guides", label: "Admission guides" }, { href: "/blogs", label: "Articles" },
   { href: "/admission-updates", label: "Admission updates" }, { href: "/success-stories", label: "Success stories" }, { href: "/faq", label: "FAQs" }, { href: "/contact", label: "Contact" }];
 
 export function PublicNavigation() {

@@ -1,18 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart3, CalendarDays, ClipboardList, Download, FileCheck2, GraduationCap, Users } from "lucide-react";
 import { FollowUps, Leads } from "./leads";
 import { SharedChoiceLists, StudentPublications } from "./student-services";
 import { Applications, Appointments, Catalogue, Documents, Students } from "./records";
 import { ActionForm, Field, Filters, Message, Pager, Resource, Select, Table, display, fields, localDate, text, useFilters, useMutation, useResource, type Mutation, type OfficeOptions, type Page, type Portal } from "./common";
 import "./crm.css";
 
-type Count={status:string;_count:{_all:number}};
-type Overview={totalLeads:number;stages:Count[];applications:Count[];openFollowUps:number;overdue:number;appointments:number;students:number;documents:number;
-  workload:{id:string;displayName:string;_count:{assignments:number;leads:number;crmMeetings:number}}[]};
 type Staff={id:string;name:string;email:string;role:string;staffDisabledAt:string|null};
-const adminTabs = ["Overview", "Leads", "Students", "Applications", "Follow-ups", "Appointments", "Documents"];
+const adminTabs = ["Leads", "Students", "Applications", "Follow-ups", "Appointments", "Documents"];
 const secondaryTabs = ["Admissions", "Staff", "Catalogue", "Student publications", "Activity"];
 const tabLabels: Record<string, string> = {
   Leads: "Enquiries", Applications: "Admission applications", Admissions: "Confirmed admissions",
@@ -20,36 +16,6 @@ const tabLabels: Record<string, string> = {
 };
 const counsellorTabs=["Leads","Follow-ups","Students","Applications","Appointments","Shared choice lists"];
 type Tab=typeof adminTabs[number];
-function encodeCsv(value:string|number) {
-  const raw=String(value);
-  return '"'+(/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(raw)?"'"+raw:raw).replaceAll('"','""')+'"';
-}
-function exportCsv(rows:(string|number)[][]) {
-  const blob=new Blob([rows.map(row=>row.map(encodeCsv).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
-  const url=URL.createObjectURL(blob);const anchor=document.createElement("a");
-  anchor.href=url;anchor.download="megas-crm-overview.csv";anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-function OverviewPanel({revision}:{revision:number}) {
-  const resource=useResource<Overview>("admin","/overview",revision);
-  return <Resource value={resource}>{data=>{
-    const confirmed=data.applications.find(row=>row.status==="CONFIRMED")?._count._all??0;
-    const metrics=[
-      {name:"Total leads",value:data.totalLeads,icon:BarChart3},{name:"Student profiles",value:data.students,icon:Users},
-      {name:"Open follow-ups",value:data.openFollowUps,icon:ClipboardList},{name:"Overdue follow-ups",value:data.overdue,icon:ClipboardList},
-      {name:"Upcoming appointments",value:data.appointments,icon:CalendarDays},{name:"Documents to review",value:data.documents,icon:FileCheck2},
-      {name:"Confirmed admissions",value:confirmed,icon:GraduationCap},
-    ];
-    const rows:(string|number)[][]=[["Area","Metric","Count"],...metrics.map(metric=>["Overview",metric.name,metric.value]),...data.stages.map(row=>["Lead pipeline",display(row.status),row._count._all]),...data.applications.map(row=>["Applications",display(row.status),row._count._all])];
-    return <>
-      <div className="crm-toolbar"><h2>Business overview</h2><button className="button button-outline" onClick={()=>exportCsv(rows)}><Download size={16} aria-hidden="true"/> Export aggregate report</button></div>
-      <div className="admin-metric-grid my-4">{metrics.map(({name,value,icon:Icon})=><article key={name}><Icon size={20} aria-hidden="true" className="text-megas-blue"/><h3>{name}</h3><strong>{value.toLocaleString("en-IN")}</strong></article>)}</div>
-      <div className="crm-split my-4">{([[ "Lead pipeline",data.stages],["Application pipeline",data.applications]] as const).map(([title,counts])=><section className="neet-panel" key={title}><h2>{title}</h2>
-        {counts.length?<ul className="crm-bars">{counts.map(row=><li key={row.status}><span>{display(row.status)}</span><progress max={Math.max(...counts.map(item=>item._count._all))} value={row._count._all} aria-hidden="true"/><strong>{row._count._all}</strong></li>)}</ul>:<p className="field-hint mt-3">No records yet.</p>}
-      </section>)}</div>
-      <section className="neet-panel"><h2>Counsellor workload</h2><Table name="Counsellor workload" head={["Counsellor","Active students","Open leads","Upcoming appointments"]} rows={data.workload.map(row=>({key:row.id,cells:[row.displayName,row._count.assignments,row._count.leads,row._count.crmMeetings]}))}/></section>
-    </>;
-  }}</Resource>;
-}
 function Team({revision,operation,superAdmin}:{revision:number;operation:Mutation;superAdmin:boolean}) {
   const controls=useFilters();
   const resource=useResource<Page<Staff>>("admin","/staff?"+controls.params,revision);
@@ -77,7 +43,7 @@ function Activity({revision}:{revision:number}) {
   return <Resource value={resource}>{data=><><Table name="CRM activity log" head={["Action","Changed by","Record type","Reference","Time (IST)"]} rows={data.items.map(row=>({key:row.id,cells:[display(row.action.replace(/^CRM_/,"")),row.actor?.name??"Former account",row.resourceType,row.resourceId??"—",localDate(row.createdAt)]}))}/><Pager page={page} go={setPage} total={data.total} size={data.pageSize}/></>}</Resource>;
 }
 export function CrmWorkspace({portal,superAdmin=false,initialView}:{portal:Exclude<Portal,"student">;superAdmin?:boolean;initialView?:Tab}) {
-  const [view,setView]=useState<Tab>(initialView ?? (portal === "admin" ? "Overview" : "Leads"));
+  const [view,setView]=useState<Tab>(initialView ?? "Leads");
   const [revision,setRevision]=useState(0);
   const refresh=()=>setRevision(value=>value+1);
   const operation=useMutation(portal,refresh);
@@ -95,7 +61,6 @@ export function CrmWorkspace({portal,superAdmin=false,initialView}:{portal:Exclu
 function AdminView({view,revision,operation,superAdmin}:{view:Tab;revision:number;operation:Mutation;superAdmin:boolean}) {
   const options=useResource<OfficeOptions>("admin","/options",revision);
   const context={portal:"admin" as const,revision,operation,office:options.data};
-  if(view==="Overview")return <OverviewPanel revision={revision}/>;
   if(view==="Staff")return <Team revision={revision} operation={operation} superAdmin={superAdmin}/>;
   if(view==="Catalogue")return <Catalogue {...context}/>;
   if(view==="Documents")return <Documents {...context}/>;

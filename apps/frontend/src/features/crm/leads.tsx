@@ -55,7 +55,7 @@ export function Leads({portal,revision,office,operation}:{portal:Portal;revision
       <ActionForm submit="Create lead" busy={operation.busy} onSubmit={form=>operation.send("/leads","POST",fields(form,contactKeys),"Lead created.")}><ContactFields/></ActionForm>
     </details>}
     {detail&&<LeadDetail id={detail} portal={portal} revision={revision} office={office} operation={operation} onClose={()=>setDetail(undefined)}/>}
-    <Resource value={rows}>{data=><><Table name="CRM leads" head={["Lead","Stage","Counsellor","Next follow-up","Actions"]} rows={data.items.map(row=>({key:row.id,cells:[row.name,display(row.status),row.owner?.displayName??"Unassigned",localDate(row.followUpAt),<button key="open" className="text-action" onClick={()=>setDetail(row.id)} aria-label={`Open lead ${row.name}`}>Open record</button>]}))}/><Pager page={controls.page} go={controls.setPage} total={data.total} size={data.pageSize}/></>}</Resource>
+    <Resource value={rows}>{data=><><Table name="Enquiries" head={["Enquiry","Stage","Counsellor","Next follow-up","Actions"]} rows={data.items.map(row=>({key:row.id,cells:[row.name,display(row.status),row.owner?.displayName??"Unassigned",localDate(row.followUpAt),<button key="open" className="text-action" onClick={()=>setDetail(row.id)} aria-label={`Open record for ${row.name}`}>Open record</button>]}))}/><Pager page={controls.page} go={controls.setPage} total={data.total} size={data.pageSize}/></>}</Resource>
   </>;
 }
 function TaskTable({items,operation}:{items:Task[];operation:Mutation}) {

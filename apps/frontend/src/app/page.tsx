@@ -1,6 +1,6 @@
 import { revocableImage } from "@/features/public-site/image-path";
 import { publicApi, websiteOrigin } from "@/features/public-site/api";
-import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarCheck, Compass, FileCheck2, GraduationCap, MapPin, Stethoscope } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Building2, CalendarCheck, Compass, FileCheck2, GraduationCap, MapPin, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
@@ -33,7 +33,7 @@ const origin = websiteOrigin();
 const homepage = () => publicApi<Entry>("public/content/home/home").catch(() => null);
 export async function generateMetadata() {
   const entry = await homepage();
-  return { title: entry?.seoTitle || undefined, description: entry?.seoDescription || undefined,
+  return { title: entry?.seoTitle || "MEGA’S Education | Admission Counselling", description: entry?.seoDescription || "Personalised medical and engineering admission counselling in Akola.",
     alternates: origin ? { canonical: origin + "/" } : undefined,
     openGraph: { title: entry?.seoTitle || "MEGA’S Education | Admission Counselling", url: origin ? origin + "/" : undefined } };
 }
@@ -127,12 +127,7 @@ export default async function Home() {
         <ol className="journey-list">{process.map(([title, text], index) => <li key={title}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
       </section>
 
-      <section id="community" className="surface-muted section">
-        <div className="site-width editorial community-band">
-          <div className="section-heading"><p className="eyebrow">Student community</p><h2>Learn with other applicants.</h2></div>
-          <div><BookOpen size={26} aria-hidden="true"/><p>Ask about guidance and shared resources for NEET, JEE and MHT-CET applicants.</p><a className="text-action" href="#contact">Ask about community access <ArrowRight size={17} aria-hidden="true"/></a></div>
-        </div>
-      </section>
+
 
       <section className="site-width section editorial" id="faq">
         <div className="section-heading"><p className="eyebrow">FAQs</p><h2>Common admissions questions.</h2></div>

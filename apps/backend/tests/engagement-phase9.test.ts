@@ -28,7 +28,7 @@ describe.runIf(process.env.RUN_STUDENT_DB_TESTS === "1")("Phase 9 engagement wor
   const office = "/api/v1/admin/engagement";
   const student = "/api/v1/student/engagement";
   const staff = "/api/v1/counsellor/engagement";
-  let studentId: string, peerId: string, assignment: string, communityId: string, postId: string;
+  let studentId: string, peerId: string, assignment: string, communityId: string;
   const publications: string[] = [];
   const resources: string[] = [];
 
@@ -49,44 +49,15 @@ describe.runIf(process.env.RUN_STUDENT_DB_TESTS === "1")("Phase 9 engagement wor
     await db.$disconnect();
   });
 
-  it("requires acknowledged and approved membership and protects moderated questions", async () => {
-    const group = { name: "QA admissions group", slug: "qa-" + fixture, description: "QA educational discussions", category: "Admissions", guidelines: "QA guidelines",
-      accessLevel: "APPROVAL", active: true, discovery: true, admissionYear: null, requiredPlanId: null };
-    const result = await api.put(office + "/communities").set(actor("admin")).send(group).expect(200);
-    communityId = result.body.id;
-    const publicGroups = await api.get(site + "/communities").expect(200);
-    expect(publicGroups.body.find((row: { slug: string }) => row.slug === group.slug)).not.toHaveProperty("id");
-    const base = `/communities/${communityId}`;
-    await api.get(student + base + "/posts").set(actor("student")).expect(404);
-    await api.put(office + base + "/members").set(actor("admin")).send({ studentId, state: "ACTIVE" }).expect(409);
-    await api.put(student + base + "/membership").set(actor("student")).send({ join: true, acknowledged: true }).expect(200);
-    await api.get(student + base + "/posts").set(actor("student")).expect(404);
-    await api.put(office + base + "/members").set(actor("admin")).send({ studentId, state: "ACTIVE" }).expect(204);
-    const input = { requestKey: randomUUID(), kind: "QUESTION", title: "QA educational question", content: "How should I compare course requirements?" };
-    await api.post(student + base + "/posts").set(actor("student")).send({ ...input, content: "Contact private@example.test" }).expect(422);
-    const created = await api.post(student + base + "/posts").set(actor("student")).send(input).expect(201);
-    postId = created.body.id;
-    expect((await api.get(student + base + "/posts").set(actor("student")).expect(200)).body).toEqual([]);
-    await api.patch(office + "/moderation/post/" + postId).set(actor("admin")).send({ action: "approve" }).expect(204);
-    const answer = await api.post(office + "/posts/" + postId + "/answer").set(actor("admin")).send({ body: "Check current criteria with the institution." }).expect(201);
-    await api.patch(student + "/posts/" + postId + "/accept").set(actor("student")).send({ commentId: answer.body.id }).expect(204);
-    const feed = (await api.get(student + base + "/posts").set(actor("student")).expect(200)).body;
-    expect(feed[0].comments[0].accepted).toBe(true);
-    expect(feed[0]).not.toHaveProperty("authorId");
-    expect(feed[0].comments[0]).not.toHaveProperty("authorId");
-    const comment = await api.post(student + "/posts/" + postId + "/comments").set(actor("student")).send({ body: "QA discussion contribution" }).expect(201);
-    const commentPath = student + "/comments/" + comment.body.id;
-    await api.patch(commentPath).set(actor("peer")).send({ action: "withdraw" }).expect(404);
-    await api.patch(commentPath).set(actor("student")).send({ action: "edit", body: "QA revised comment" }).expect(204);
-    expect((await db.communityComment.findUniqueOrThrow({ where: { id: comment.body.id } })).state).toBe("PENDING");
-    await api.patch(commentPath).set(actor("student")).send({ action: "withdraw" }).expect(204);
-    await api.patch(office + "/moderation/comment/" + comment.body.id).set(actor("admin")).send({ action: "approve" }).expect(404);
-    await api.post(student + "/posts/" + postId + "/report").set(actor("peer")).send({ reason: "PRIVACY" }).expect(404);
-    await api.post(student + "/posts/" + postId + "/report").set(actor("student")).send({ reason: "OTHER" }).expect(204);
-    const queue = await api.get(office + "/moderation").set(actor("admin")).expect(200);
-    const report = queue.body.reports.find((row: { post: { id: string } }) => row.post.id === postId);
-    await api.patch(office + "/moderation/report/" + report.id).set(actor("admin")).send({ action: "remove" }).expect(204);
-    expect((await api.get(student + base + "/posts").set(actor("student")).expect(200)).body).toEqual([]);
+  it("retires social endpoints while preserving community records", async () => {
+    const group = await db.community.create({ data: { name: "QA archived community", slug: "qa-" + fixture,
+      description: "Prior discussion", accessLevel: "APPROVAL", category: "Admissions", active: true } });
+    communityId = group.id;
+    await db.communityMembership.create({ data: { communityId, studentId, state: "ACTIVE" } });
+    await api.get(site + "/communities").expect(404);
+    await api.get(student + "/communities/" + communityId + "/posts").set(actor("student")).expect(404);
+    await api.put(office + "/communities").set(actor("admin")).send({}).expect(404);
+    expect(await db.communityMembership.count({ where: { communityId, studentId } })).toBe(1);
   });
 
   it("isolates private questions and approved attachments to the current assignment", async () => {
@@ -126,6 +97,7 @@ describe.runIf(process.env.RUN_STUDENT_DB_TESTS === "1")("Phase 9 engagement wor
     const now = Date.now();
     const instant = (hours: number) => new Date(now + hours * 3600000).toISOString();
     const announcement = { kind: "ANNOUNCEMENT", title: "QA targeted notice", body: "QA announcement", publishAt: instant(-1), target: { exam: "NEET" } };
+    await api.post(office + "/publications").set(actor("admin")).send({ ...announcement, target: { communityId } }).expect(422);
     const posted = await api.post(office + "/publications").set(actor("admin")).send(announcement).expect(201);
     publications.push(posted.body.id);
     const later = await api.post(office + "/publications").set(actor("admin")).send({ ...announcement, title: "QA later notice", target: {}, publishAt: instant(1) }).expect(201);

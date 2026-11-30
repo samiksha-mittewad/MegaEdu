@@ -12,7 +12,7 @@ import { displayStatus, request, safeWebsite, time, type Application, type Journ
 export const sectionTitles = {
   dashboard: "Overview", profile: "My profile", admissions: "Admission journey", colleges: "Explore colleges",
   shortlist: "Shortlist", choices: "Choice lists", documents: "Document vault", guidance: "Counselling",
-  community: "Student community", packages: "My packages", calendar: "Calendar", notifications: "Notifications", resources: "Resources", settings: "Account settings",
+  community: "Updates and messages", packages: "My packages", calendar: "Calendar", notifications: "Notifications", resources: "Resources", settings: "Account settings",
 } as const;
 export type Section = keyof typeof sectionTitles;
 const labels: Record<string, [string, string]> = {
@@ -126,11 +126,12 @@ function InvitationForm() {
 }
 
 function Overview({ data, hasTasks }: { data: Journey; hasTasks: boolean }) {
-  const needsDocument = data.documents.some(doc => !doc.replacement && ["REPLACEMENT_REQUESTED", "REJECTED"].includes(doc.status));
-  const appointment = data.meetings.filter(item => item.status === "SCHEDULED" && Date.parse(item.startsAt) > Date.parse(data.asOf)).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  const needsDocument = data.documentsNeeded > 0 || data.documents.some(doc => !doc.replacement && ["REPLACEMENT_REQUESTED", "REJECTED"].includes(doc.status));
+  const appointment = data.nextMeeting;
+  const admission = data.applications[0];
   const actions = [
     ...(hasTasks ? [["Review your counselling tasks", "guidance"]] : []),
-    ...(needsDocument ? [["Review document feedback", "documents"]] : []),
+    ...(needsDocument ? [["Review required documents", "documents"]] : []),
     ...(!data.profile?.onboardingCompletedAt ? [["Complete your profile", "profile"]] : []),
     ...(appointment ? [["Prepare for counselling", "calendar"]] : []),
     ...(!data.shortlist ? [["Explore verified colleges", "colleges"]] : []),
@@ -144,9 +145,9 @@ function Overview({ data, hasTasks }: { data: Journey; hasTasks: boolean }) {
           : <p>You’re up to date. Check your calendar and applications for new updates.</p>}
       </section>
       <section className="student-panel journey-stack"><span className="student-icon student-icon-gold"><GraduationCap size={22}/></span><h2>Admission journey</h2>
-        <dl className="journey-review"><div><dt>Profile completion</dt><dd>{data.profile?.profileCompletion ?? 0}%</dd></div>
-          <div><dt>Colleges shortlisted</dt><dd>{data.shortlist}</dd></div><div><dt>Tracked applications</dt><dd>{data.applications.length}</dd></div>
-          <div><dt>Confirmed admissions</dt><dd>{data.applications.filter(application => application.status === "CONFIRMED").length}</dd></div></dl>
+        <p>{admission ? `${admission.college.name} · ${displayStatus(admission.status)}` : "No application is being tracked yet."}</p>
+        <p>{data.documentsNeeded ? `${data.documentsNeeded} document requests need an upload.` : "No document requests need an upload."}</p>
+        <Link href="/student/documents">My documents</Link>
         <Link href="/student/admissions">Open admission journey</Link>
       </section>
     </div>
@@ -154,7 +155,7 @@ function Overview({ data, hasTasks }: { data: Journey; hasTasks: boolean }) {
       <section className="student-panel journey-stack"><span className="student-icon"><CalendarDays size={21}/></span><h2>Next appointment</h2>
         <p>{appointment ? `${appointment.title} · ${time(appointment.startsAt)} IST` : "No upcoming appointment is scheduled."}</p><Link href="/student/guidance">{data.counsellor?.displayName ?? "Get counselling support"}</Link></section>
       <section className="student-panel journey-stack"><span className="student-icon"><Bell size={21}/></span><h2>Stay up to date</h2>
-        <Link href="/student/notifications">View notifications</Link><Link href="/student/neet">Explore college guidance</Link>
+        <Link href="/student/notifications">View notifications</Link><Link href="/student/community?tab=announcements">Read announcements</Link>
       </section>
     </div>
   </>;

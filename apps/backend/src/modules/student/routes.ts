@@ -121,7 +121,7 @@ export function mountStudentPortal(app: Express, db: PrismaClient, authorize: Po
 
   router.get("/journey", route(async (_req, res, user) => {
     const scoped = { student: student(user.id) };
-    const [profile, applications, meetings, documents, assignment, reminders, shortlist] = await db.$transaction([
+    const [profile, applications, meetings, documents, assignment, reminders, shortlist, documentsNeeded, nextMeeting] = await db.$transaction([
       db.studentProfile.findUnique({ where: student(user.id), select: { firstName: true, onboardingCompletedAt: true, profileCompletion: true } }),
       db.crmApplication.findMany({ where: scoped, select: applicationFields, orderBy: { updatedAt: "desc" }, take: 100 }),
       db.meeting.findMany({ where: scoped, select: meetingFields, orderBy: { startsAt: "desc" }, take: 100 }),
@@ -132,8 +132,12 @@ export function mountStudentPortal(app: Express, db: PrismaClient, authorize: Po
       }),
       db.studentReminder.findMany({ where: scoped, orderBy: { startsAt: "asc" }, take: 100 }),
       db.savedCollege.count({ where: scoped }),
+      db.studentDocumentRequirement.count({ where: { ...scoped, withdrawnAt: null,
+        documents: { none: { replacement: null, status: { in: ["UPLOADED", "UNDER_REVIEW", "VERIFIED"] } } } } }),
+      db.meeting.findFirst({ where: { ...scoped, startsAt: { gte: new Date() }, status: "SCHEDULED" },
+        orderBy: { startsAt: "asc" }, select: meetingFields }),
     ]);
-    res.json({ profile, applications, meetings, documents, counsellor: assignment?.counsellor ?? null, reminders, shortlist, asOf: new Date().toISOString() });
+    res.json({ profile, applications, meetings, documents, counsellor: assignment?.counsellor ?? null, reminders, shortlist, documentsNeeded, nextMeeting, asOf: new Date().toISOString() });
   }));
 
   router.get("/applications/:id", route(async (req, res, user) => {

@@ -10,6 +10,7 @@ import { toNodeHandler } from "better-auth/node";
 import { makeAuth } from "./portal-auth.js";
 import { mountStudentRecords } from "./student-records.js";
 import { makePortalAuthorization } from "./authorization.js";
+import { dailyWork } from "./modules/crm/daily-work.js";
 import { mountCrm } from "./modules/crm/routes.js";
 import { mountStudentPortal } from "./modules/student/routes.js";
 import { mountStudentServices } from "./modules/student/student-services.js";
@@ -189,34 +190,8 @@ app.get("/api/v1/portal/:portal", async (req, res) => {
   }
   const user = await authorize(req, res, portal);
   if (!user) return;
-  const metrics = portal === "admin" ? {
-    "Total leads": await db.lead.count(),
-    "Registered students": await db.user.count({ where: { role: "STUDENT" } }),
-    "New enquiries": await db.lead.count({ where: { status: "NEW" } }),
-    "Converted enquiries": await db.lead.count({ where: { status: "CONVERTED" } }),
-    "Upcoming meetings": await db.meeting.count({ where: { startsAt: { gte: new Date() }, status: "SCHEDULED" } }),
-    "Documents awaiting review": await db.studentDocument.count({ where: { status: { in: ["UPLOADED", "UNDER_REVIEW"] } } }),
-    "Active communities": await db.community.count({ where: { active: true } }),
-  } : {};
-  const assigned = portal === "counsellor" ? await db.counsellorAssignment.findMany({
-    where: { counsellor: { userId: user.id }, endedAt: null },
-    select: { id: true, student: { select: { firstName: true, lastName: true, profileCompletion: true } } },
-    orderBy: { assignedAt: "desc" },
-    take: 100,
-  }) : [];
-  const profile = portal === "student" ? await db.studentProfile.findUnique({
-    where: { userId: user.id },
-    select: { profileCompletion: true, assignments: {
-      where: { endedAt: null }, orderBy: { assignedAt: "desc" }, take: 1,
-      select: { counsellor: { select: { displayName: true } } },
-    } },
-  }) : null;
-  const enquiries = portal === "admin" ? await db.lead.findMany({
-    select: { id: true, name: true, exam: true, status: true, createdAt: true },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: 50,
-  }) : [];
-  res.json({ name: user.name, email: user.email, role: user.role, metrics, assigned, profile, enquiries });
+  const daily = portal === "admin" && req.query.dashboard === "1" ? await dailyWork(db, new Date(), true) : null;
+  res.json({ name: user.name, email: user.email, role: user.role, daily });
 });
 app.use((_req,res)=>res.status(404).json({success:false,error:{code:"NOT_FOUND",message:"The requested resource was not found."}}));
 const errorHandler: ErrorRequestHandler = (error, req, res, next) => {

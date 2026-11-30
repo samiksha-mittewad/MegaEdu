@@ -21,6 +21,8 @@ export type Journey = {
   counsellor: { displayName: string; specialisation: string | null } | null;
   reminders: { id: string; title: string; startsAt: string }[];
   shortlist: number;
+  documentsNeeded: number;
+  nextMeeting: Meeting | null;
   asOf: string;
 };
 export const displayStatus = (status: string) => status.toLowerCase().replaceAll("_", " ");

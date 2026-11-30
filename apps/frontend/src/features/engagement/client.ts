@@ -18,13 +18,6 @@ export function safeLink(value?: string | null) {
     return parsed && parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.href : undefined;
   } catch { return undefined; }
 }
-export type Group = { id: string; name: string; slug: string; description: string; guidelines: string; category: string; active: boolean;
-  discovery: boolean; accessLevel: string; admissionYear: number | null; requiredPlanId?: string | null; membership?: string | null; eligible?: boolean };
-export type Person = { id: string; firstName: string; lastName: string | null };
-export type Member = { id: string; studentId: string; state: string; student: Person };
-export type Post = { id: string; title: string; content: string; kind: string; mine?: boolean; pinned?: boolean; moderationState?: string;
-  publishedAt: string; community?: { name: string }; _count?: { comments: number }; comments?: Comment[] };
-export type Comment = { id: string; body: string; parentId: string | null; role: string; accepted: boolean; mine: boolean };
 export type Resource = { id: string; title: string; category: string; summary: string; sourceUrl: string; membersOnly?: boolean; approvedAt?: string | null };
 export type Publication = { id: string; kind: string; title: string; body: string; sourceUrl: string | null; publishAt: string; expiresAt?: string | null;
   withdrawnAt?: string | null; startsAt: string | null; endsAt: string | null; closesAt: string | null; capacity: number | null; venue: string | null;

@@ -1,78 +1,69 @@
-"use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { ClipboardList, ArrowUpRight, BarChart3, CalendarDays, Download, FileCheck2, LayoutGrid, RefreshCw, Search, ShieldCheck, Users, MessageSquare, UserCheck, Globe } from "lucide-react";
+import type { ReactNode } from "react";
 import { Brand, MobileNavigation } from "../ui/navigation";
 import { Logout } from "../portal-logout";
-import { AdminStudentRecords } from "../student-records";
 
-const icons = [Users, MessageSquare, UserCheck, CalendarDays, FileCheck2, Globe];
-const attentionLabels = ["New enquiries", "Documents awaiting review"];
+export type DailyWork = {
+  metrics: Record<string, number>;
+  queue: {
+    newEnquiries: { id: string; name: string; createdAt: string }[];
+    followUps: { id: string; title: string; dueAt: string; lead: { name: string } }[];
+    nextMeetings: { id: string; title: string; startsAt: string }[];
+  };
+};
+const primary = [
+  ["/admin/dashboard", "Dashboard", "dashboard"],
+  ["/admin/crm", "Enquiries", "Leads"],
+  ["/admin/crm?view=students", "Students", "Students"],
+  ["/admin/crm?view=admissions", "Admissions", "Applications"],
+  ["/admin/crm?view=follow-ups", "Follow-ups", "Follow-ups"],
+  ["/admin/crm?view=appointments", "Appointments", "Appointments"],
+  ["/admin/commercial", "Plans and payments", "finance"],
+  ["/admin/content", "Website content", "editorial"],
+  ["/admin/analytics", "Reports", "reports"],
+  ["/admin/crm?view=settings", "Team settings", "Staff"],
+] as const;
+const format = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
+const local = (value: string) => format.format(new Date(value));
 
-export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm, editorial, analytics }: { editorial?: React.ReactNode; analytics?: React.ReactNode; neet?: React.ReactNode; crm?: React.ReactNode; name: string; email: string; metrics: Record<string, number>; enquiries: { id: string; name: string; exam: string | null; status: string; createdAt: string }[] }) {
-  const [leadSearch, setLeadSearch] = useState("");
-  const [leadStatus, setLeadStatus] = useState("");
-  const matchingLeads = enquiries.filter(lead => (lead.name + " " + (lead.exam ?? "")).toLowerCase().includes(leadSearch.toLowerCase()) && (!leadStatus || lead.status === leadStatus));
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [pending, startTransition] = useTransition();
-  const router = useRouter();
-  const entries = Object.entries(metrics);
-  const visible = entries.filter(([label]) => label.toLowerCase().includes(query.toLowerCase()) && (filter === "all" || attentionLabels.includes(label)));
-  function exportSummary() {
-    const quote = (value: string) => '"' + value.replaceAll('"', '""') + '"';
-    const rows = entries.map(([label, count]) => [quote(/^[=+@-]/.test(label) ? "'" + label : label), String(count)].join(","));
-    const url = URL.createObjectURL(new Blob(["Metric,Count\r\n" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "megas-admin-summary.csv";
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+export function AdminWorkspace({ name, email, daily, adminView, finance, announcements, neet, crm, editorial, analytics }: {
+  name: string; email: string; daily: DailyWork | null; adminView?: string; finance?: boolean; announcements?: boolean;
+  neet?: ReactNode; crm?: ReactNode; editorial?: ReactNode; analytics?: ReactNode;
+}) {
+  const active = adminView ?? (announcements ? "announcements" : finance ? "finance" : neet ? "cutoffs" : editorial ? "editorial" : analytics ? "reports" : "dashboard");
   const navigation = <>
-    <Link href="/admin/dashboard" aria-current={neet || crm || editorial || analytics ? undefined : "page"}><LayoutGrid size={18} aria-hidden="true"/> Dashboard</Link>
-    <a href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-students" : "#admin-students"}><Users size={18} aria-hidden="true"/> Students</a>
-    <a href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-summary" : "#admin-summary"}><BarChart3 size={18} aria-hidden="true"/> Daily overview</a>
-    <a href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-enquiries" : "#admin-enquiries"}><MessageSquare size={18} aria-hidden="true"/> Enquiries</a>
-    <Link href="/admin/crm" aria-current={crm ? "page" : undefined}><ClipboardList size={18} aria-hidden="true"/> Enquiries and admissions</Link>
-    <Link href="/admin/historical-cutoffs" aria-current={neet ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> Historical cutoff records</Link>
-    <Link href="/admin/analytics" aria-current={analytics ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> Reports</Link>
-    <Link href="/admin/engagement">Engagement and communication</Link>
-    <Link href="/admin/commercial">Plans and payments</Link>
-    <Link href="/admin/content" aria-current={editorial ? "page" : undefined}><Globe size={18} aria-hidden="true"/> Website content</Link>
+    {primary.map(([href, label, key]) => <Link key={key} href={href} aria-current={active === key ? "page" : undefined}>{label}</Link>)}
+    <Link href="/admin/engagement" aria-current={active === "announcements" ? "page" : undefined}>Announcements and support</Link>
+    <Link href="/admin/historical-cutoffs" aria-current={active === "cutoffs" ? "page" : undefined}>Historical cutoff records</Link>
   </>;
   return <div className="admin-shell">
     <a className="skip-link" href="#admin-content">Skip to workspace</a>
     <aside className="admin-rail">
-      <Brand/>
-      <nav aria-label="Administration">{navigation}</nav>
-      <div className="admin-rail-bottom"><Link href="/">Public website <ArrowUpRight size={14} aria-hidden="true"/></Link><Logout staff/></div>
+      <Brand/><nav aria-label="Administration">{navigation}</nav>
+      <div className="admin-rail-bottom"><Link href="/">Public website</Link><Logout staff/></div>
     </aside>
     <main className="admin-main" id="admin-content" tabIndex={-1}>
-      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation><span>Administration <span aria-hidden="true">/</span> <b>{analytics ? "Business intelligence" : editorial ? "Website content" : crm ? "Admissions CRM" : neet ? "Historical cutoff records" : "Overview"}</b></span></div><a className="admin-avatar" href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-account" : "#admin-account"} aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
+      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation>
+        <span>Administration</span></div><Link className="admin-avatar" href="/admin/dashboard#admin-account" aria-label={`${(name || "A").slice(0, 1).toUpperCase()} — My account`}>{(name || "A").slice(0, 1).toUpperCase()}</Link></header>
       <div className="admin-content">{analytics ?? editorial ?? crm ?? neet ?? <>
-        <section className="admin-hero">
-          <div><h1>Operations overview</h1><p>Welcome, {name || "Administrator"}. Review student registrations, enquiries and counselling activity.</p></div>
-          <div><div className="admin-actions"><button className="button button-outline" disabled={pending} onClick={() => startTransition(() => router.refresh())}><RefreshCw size={16} aria-hidden="true"/>{pending ? "Refreshing…" : "Refresh overview"}</button><button className="button button-outline" onClick={exportSummary}><Download size={16} aria-hidden="true"/> Export summary</button></div><span role="status" className="sr-only">{pending ? "Updating dashboard figures…" : ""}</span></div>
-        </section>
-        <section id="admin-summary" className="admin-summary" aria-labelledby="summary-title">
-          <div className="admin-section-title"><div><h2 id="summary-title">Operational summary</h2><p>Current totals across your platform.</p></div><label className="admin-search"><Search size={17}/><input aria-label="Search metrics" placeholder="Search metrics…" value={query} onChange={event => setQuery(event.target.value)}/></label></div>
-          <div className="admin-filters" aria-label="Metric filters">{[["all", "All metrics"], ["attention", "Follow-up queues"]].map(([value, label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>
-          <div className="admin-metric-grid" aria-live="polite">{visible.map(([label, count]) => {
-            const Icon = icons[entries.findIndex(([key]) => key === label)] ?? BarChart3;
-            return <article key={label}><span className="admin-metric-icon"><Icon size={21}/></span><h3>{label}</h3><strong>{count.toLocaleString("en-IN")}</strong><span className="admin-metric-caption">{count === 0 ? "No records yet" : "Current total"}</span></article>;
-          })}</div>
-          {!visible.length && <div className="admin-empty"><p>No metrics match this search.</p><button onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button></div>}
-        </section>
-        <section id="admin-enquiries" className="admin-leads">
-          <div className="admin-section-title"><div><h2>Recent enquiries</h2><p>Search the latest 50 counselling requests.</p></div><div className="admin-lead-controls"><label className="admin-search"><Search size={17}/><input aria-label="Search enquiries" placeholder="Name or exam…" value={leadSearch} onChange={event => setLeadSearch(event.target.value)}/></label><select aria-label="Filter enquiry status" value={leadStatus} onChange={event => setLeadStatus(event.target.value)}><option value="">All statuses</option>{Array.from(new Set(enquiries.map(lead => lead.status))).sort().map(status => <option key={status}>{status}</option>)}</select></div></div>
-          <div className="admin-table-wrap" tabIndex={0} role="region" aria-label="Recent enquiries table"><table><caption className="sr-only">Recent counselling enquiries</caption><thead><tr><th scope="col">Student</th><th scope="col">Entrance exam</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead><tbody>{matchingLeads.map(lead => <tr key={lead.id}><td>{lead.name}</td><td>{lead.exam?.replaceAll("_", "-") ?? "Not specified"}</td><td><span className="admin-status">{lead.status.replaceAll("_", " ")}</span></td><td>{new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(lead.createdAt))}</td></tr>)}</tbody></table>{!matchingLeads.length && <p className="admin-empty">{enquiries.length ? "No enquiries match your filters." : "New counselling requests will appear here."}</p>}</div>
-        </section>
-        <AdminStudentRecords/>
-        <section id="admin-account" className="admin-account"><span className="admin-metric-icon"><ShieldCheck size={22}/></span><div><h2>Signed-in account</h2><p>{name}</p><p>{email}</p></div><Link href="/admin/forgot-password">Reset password <ArrowUpRight size={16}/></Link></section>
-      </>}
-      </div>
+        <section className="admin-hero"><div><h1>Operations overview</h1><p>Welcome, {name || "Administrator"}. Review today’s work and open the queue you need.</p></div>
+          <div className="action-row"><Link className="button" href="/admin/crm">Open enquiries</Link><Link className="button button-outline" href="/admin/crm?view=appointments">Manage appointments</Link></div></section>
+        {daily && <>
+          <section className="admin-summary" aria-labelledby="queue-title">
+            <h2 id="queue-title">Daily work queue</h2><p>Dates and times are shown in IST.</p>
+            <div className="crm-split my-4">
+              <div className="neet-panel"><h3>Due and overdue follow-ups</h3>{daily.queue.followUps.length ? <ul className="space-y-2">{daily.queue.followUps.map(row => <li key={row.id}><b>{row.lead.name}</b> · {row.title} · {local(row.dueAt)}</li>)}</ul> : <p>No follow-ups due.</p>}<Link href="/admin/crm?view=follow-ups">Open follow-up queue</Link></div>
+              <div className="neet-panel"><h3>Upcoming appointments</h3>{daily.queue.nextMeetings.length ? <ul className="space-y-2">{daily.queue.nextMeetings.map(row => <li key={row.id}>{row.title} · {local(row.startsAt)}</li>)}</ul> : <p>No upcoming appointments.</p>}<Link href="/admin/crm?view=appointments">Open appointments</Link></div>
+              <div className="neet-panel"><h3>New enquiries</h3>{daily.queue.newEnquiries.length ? <ul className="space-y-2">{daily.queue.newEnquiries.map(row => <li key={row.id}>{row.name} · {local(row.createdAt)}</li>)}</ul> : <p>No new enquiries.</p>}<Link href="/admin/crm">Open enquiries</Link></div>
+            </div>
+          </section>
+          <section className="admin-summary" aria-labelledby="overview-title">
+            <h2 id="overview-title">Current workload</h2><p>Active students have an open assignment with active staff.</p>
+            <div className="admin-metric-grid my-4">{Object.entries(daily.metrics).map(([label, value]) => <article key={label}><h3>{label}</h3><strong>{value.toLocaleString("en-IN")}</strong></article>)}</div>
+          </section>
+        </>}
+        <section id="admin-account" className="admin-account"><div><h2>Signed-in account</h2><p>{name}</p><p>{email}</p></div><Link href="/admin/forgot-password">Reset password</Link></section>
+      </>}</div>
     </main>
   </div>;
 }

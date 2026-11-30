@@ -25,10 +25,11 @@ type Case = Student & {
   documents: { id: string; originalName: string; status: string; studentFeedback: string | null; replacement: { id: string } | null }[];
   choiceLists: { id: string; name: string; choices: { position: number; college: Option; course: string | null; notes: string | null }[] }[];
 };
-type Dashboard = { students: number; leads: number; meetings: Meeting[]; tasks: (Entry & { student: Student })[];
+type Dashboard = { students: number; meetings: Meeting[]; tasks: (Entry & { student: Student })[];
   followUps: { id: string; title: string; dueAt: string; lead: { name: string } }[];
   responses: { id: string; title: string; response: string; updatedAt: string; student: Student }[];
-  completedSessions: number; applications: number; admissions: number; profile: { displayName: string; specialisation: string | null } | null; asOf: string;
+  recentAssignments: { id: string; assignedAt: string; student: Student }[];
+  profile: { displayName: string; specialisation: string | null } | null; asOf: string;
 };
 const modes = [{ id: "IN_PERSON", name: "In person" }, { id: "PHONE", name: "Phone" }, { id: "ONLINE", name: "Online" }];
 const priorities = ["LOW", "NORMAL", "HIGH"].map(id => ({ id, name: display(id) }));
@@ -103,21 +104,21 @@ function Overview({ revision, operation }: { revision: number; operation: Mutati
     return <>
       <section className="student-welcome my-4"><div><h2>{data.profile ? `Welcome, ${data.profile.displayName}` : "Welcome"}</h2><p>Review your assigned cases, upcoming sessions and priorities.</p>
         <Link className="button" href="/counsellor/crm">Open assigned leads and follow-ups</Link></div></section>
-      <div className="admin-metric-grid my-4">{Object.entries({ "Assigned students": data.students, "Open leads": data.leads, "Tracked applications": data.applications,
-        "Confirmed admissions": data.admissions, "Completed appointments": data.completedSessions }).map(([label, count]) =>
-        <article key={label}><h3>{label}</h3><strong>{count}</strong></article>)}</div>
+      <section className="neet-panel my-4"><h2>Assigned students</h2><p><Link href="/counsellor/dashboard?view=students">View all {data.students} assigned students</Link></p>
+        <h3>New assignments in the last seven days</h3>{data.recentAssignments.length ? <ul>{data.recentAssignments.map(item =>
+          <li key={item.id}>{studentLink(item.student)} · {localDate(item.assignedAt)}</li>)}</ul> : <p>No recent assignments.</p>}</section>
       <div className="crm-split">
         <section className="neet-panel"><h2>Upcoming appointments</h2><Table name="Upcoming appointments" head={["Appointment", "Time (IST)", "Mode"]} rows={data.meetings.map(row => ({
           key: row.id, cells: [row.title, localDate(row.startsAt), display(row.mode)],
         }))}/></section>
-        <section className="neet-panel"><h2>Assigned lead follow-ups</h2><Table name="Lead follow-ups" head={["Lead", "Follow-up", "Due (IST)"]} rows={data.followUps.map(row => ({
+        <section className="neet-panel"><h2>Follow-ups due today or overdue</h2><Table name="Lead follow-ups" head={["Lead", "Follow-up", "Due (IST)"]} rows={data.followUps.map(row => ({
           key: row.id, cells: [row.lead.name, row.title, localDate(row.dueAt)],
         }))}/></section>
       </div>
       <section className="neet-panel my-4"><h2>Recent student responses</h2><Table name="Recent responses" head={["Student", "Guidance", "Response", "Updated (IST)"]} rows={data.responses.map(row => ({
         key: row.id, cells: [studentLink(row.student), row.title, display(row.response), localDate(row.updatedAt)],
       }))}/></section>
-      <section className="neet-panel my-4"><h2>Student tasks</h2><label className="field-label">Show tasks<select className="field" value={filter} onChange={event => setFilter(event.target.value)}>
+      <section className="neet-panel my-4"><h2>Students requiring action</h2><label className="field-label">Show tasks<select className="field" value={filter} onChange={event => setFilter(event.target.value)}>
         <option value="open">Open</option><option value="priority">High priority</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="overdue">Overdue</option><option value="completed">Completed</option>
       </select></label><Table name="Student tasks" head={["Student", "Task", "Priority", "Due (IST)", "Action"]} rows={tasks.map(row => ({
         key: row.id, cells: [studentLink(row.student), row.title, display(row.priority), localDate(row.dueAt),

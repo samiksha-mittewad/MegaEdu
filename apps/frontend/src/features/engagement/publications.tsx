@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Field, Select } from "@/features/crm/common";
-import { call, ist, local, readable, safeLink, value, type Group, type Publication, type Resource } from "./client";
+import { Field } from "@/features/crm/common";
+import { call, ist, local, readable, safeLink, value, type Publication, type Resource } from "./client";
 import { Check, Data, Form, PageNav, Text, useRecords, type Run } from "./ui";
 
 type Controls = { revision: number; run: Run; busy: boolean };
@@ -16,9 +16,8 @@ export function AdminPublications({ revision, run, busy }: Controls) {
   const [kind, select] = useState("ANNOUNCEMENT");
   const [audience, setAudience] = useState<number>();
   const [current, setPage] = useState(1);
-  const groups = useRecords<Group[]>("admin", "/communities", revision);
   const rows = useRecords<Publication[]>("admin", "/publications?page=" + current, revision);
-  const targeting = (form: FormData) => ({ communityId: value(form, "community") || undefined, exam: value(form, "exam") || undefined,
+  const targeting = (form: FormData) => ({ exam: value(form, "exam") || undefined,
     admissionYear: Number(value(form, "year")) || undefined, packageId: value(form, "package") || undefined });
   const schedule = (form: FormData, key: string) => ist(value(form, key));
   return <div className="crm-split">
@@ -42,7 +41,6 @@ export function AdminPublications({ revision, run, busy }: Controls) {
           <Field name="closesAt" type="datetime-local" label="Registration closes (IST)"/><Field name="capacity" type="number" min={1} max={10000} label="Capacity"/>
           <Field name="venue" label="Approved venue (if in person)" required={false}/><Field name="meetingUrl" type="url" label="Private HTTPS meeting link" required={false}/></>}
         <fieldset className="neet-disclosure"><legend>Audience</legend><p>Leave all target fields blank for verified student profiles.</p>
-          <Select name="community" label="Community (optional)" required={false} options={(groups?.value ?? []).filter(group => group.active).map(group => ({ id: group.id, name: group.name }))}/>
           <Field name="exam" label="Exam (exact profile value)" required={false}/><Field name="year" type="number" label="Admission year (optional)" min={2000} max={2100} required={false}/>
           <Field name="package" label="Commercial package ID (optional)" required={false}/>
           <button type="button" className="text-action" disabled={busy} onClick={event => {

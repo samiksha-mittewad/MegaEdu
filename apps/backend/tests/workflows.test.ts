@@ -146,7 +146,14 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("portal workflows with PostgreS
   it("requires staff OTP and rejects mismatched portal roles", async () => {
     adminCookie = await loginStaff("ADMIN");
     counsellorCookie = await loginStaff("COUNSELLOR");
-    await api.get(portal + "/admin").set("Cookie", adminCookie).expect(200);
+    const shell = await api.get(portal + "/admin").set("Cookie", adminCookie).expect(200);
+    expect(shell.body.daily).toBeNull();
+    const daily = await api.get(portal + "/admin?dashboard=1").set("Cookie", adminCookie).expect(200);
+    expect(daily.body.daily.metrics).toMatchObject({ "New enquiries": expect.any(Number), "Follow-ups due today": expect.any(Number), "Consultancy payments to verify": expect.any(Number) });
+    expect(daily.body.daily.metrics).not.toHaveProperty("Active communities");
+    await api.get(portal + "/admin?dashboard=1").set("Cookie", counsellorCookie).expect(403);
+    const studentShell = await api.get(portal + "/student?dashboard=1").set("Cookie", studentCookie).expect(200);
+    expect(studentShell.body.daily).toBeNull();
     await api.get(portal + "/student").set("Cookie", adminCookie).expect(401);
     await api.get(portal + "/admin").set("Cookie", counsellorCookie).expect(403);
     await api.get(portal + "/counsellor").set("Cookie", counsellorCookie).expect(200);

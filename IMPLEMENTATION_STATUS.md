@@ -101,3 +101,7 @@ The automated college predictor, its result and history screens, and calculation
 ## Phase 9.1B private media and editorial workflows
 
 Website Content now handles private photos, achievement drafts, and business and contact drafts. Owner approval and consent are enforced by the API. Withdrawn managed photos lose direct public access. The counsellor navigation links directly to the assigned student and CRM queues. Authentic client publication remains pending confirmation. See the [completion matrix](docs/PHASE_9_1B_COMPLETION_MATRIX.md) and [media handover](docs/PHASE_9_1B_MEDIA_AND_HANDOVER.md).
+
+## Phase 9.1 final consolidation
+
+Staff and student dashboards now prioritize daily work from the existing records. The social frontend and endpoints were retired while preserving historical records and notices, private messages, reminders, education resources and support. The final production walkthrough included replacement and archival of published media. See the [final verification report](docs/PHASE_9_1_FINAL_VERIFICATION.md) and [small-team guide](docs/SMALL_TEAM_OPERATIONS.md). Real client content remains pending approval.

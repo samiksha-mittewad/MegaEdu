@@ -6,11 +6,9 @@ import type { Portal, PortalAuthorization } from "../../authorization.js";
 export const id = z.string().min(1).max(100);
 export const title = z.string().trim().min(3).max(150);
 export const body = z.string().trim().min(2).max(5000);
-export const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(90);
 export const time = z.iso.datetime({ offset: true }).transform(value => new Date(value));
 export const link = z.url({ protocol: /^https$/ }).max(500).refine(value => URL.canParse(value) && !new URL(value).username && !new URL(value).password);
 export const page = z.coerce.number().int().min(1).max(2000).default(1);
-export const communityText = (value: string) => !/(?:\b[^\s@]+@[^\s@]+\.\w+\b|\+?\d(?:[ -]?\d){9,}|https?:\/\/|www\.|<(?:script|iframe)\b)/i.test(value);
 export class EngagementError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }

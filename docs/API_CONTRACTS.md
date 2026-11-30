@@ -41,3 +41,9 @@ The automated `POST /api/v1/neet/predict` and student prediction history routes 
 ### Phase 9.1B Website Content
 
 See [private media, business draft and publication contracts](PHASE_9_1B_MEDIA_AND_HANDOVER.md#routes).
+
+### Phase 9.1 final portal and communication changes
+
+A verified portal session returns actor information. The administration shell requests `GET /api/v1/portal/admin?dashboard=1` for its bounded workload metrics and associated queues. Without the dashboard parameter, the shell returns a null workload. The student journey now returns actual remaining upload requests and the next scheduled meeting. The counsellor dashboard returns recent active assignments alongside actionable queues.
+
+Community discovery, membership, discussion and moderation endpoints are retired. Existing announcements, notifications, private correspondence and support remain. Historical audience memberships are preserved for previously published announcements.

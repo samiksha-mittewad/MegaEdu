@@ -9,10 +9,10 @@ import "./journey.css";
 
 const groups = [
   { title: "Workspace", links: [
-    { key: "dashboard", label: "Overview", icon: LayoutGrid },
+    { key: "dashboard", label: "Home", icon: LayoutGrid },
     { key: "profile", label: "My profile", icon: UserRound },
-    { key: "admissions", label: "My admissions", icon: GraduationCap },
-    { key: "documents", label: "Documents", icon: FileText },
+    { key: "admissions", label: "My admission", icon: GraduationCap },
+    { key: "documents", label: "My documents", icon: FileText },
   ] },
   { title: "College planning", links: [
     { key: "colleges", label: "Explore colleges", icon: Compass },
@@ -21,11 +21,11 @@ const groups = [
     { key: "neet", label: "College guidance", icon: GraduationCap },
   ] },
   { title: "Guidance", links: [
-    { key: "guidance", label: "Counselling", icon: MessageCircle },
-    { key: "calendar", label: "Calendar", icon: CalendarDays },
+    { key: "guidance", label: "My counsellor", icon: MessageCircle },
+    { key: "calendar", label: "Appointments", icon: CalendarDays },
     { key: "notifications", label: "Notifications", icon: Bell },
     { key: "packages", label: "My packages", icon: BookOpen },
-    { key: "community", label: "Messages and community", icon: BookOpen },
+    { key: "community", label: "Updates and messages", icon: BookOpen },
     { key: "resources", label: "Resources", icon: BookOpen },
   ] },
   { title: "More", links: [
@@ -61,7 +61,7 @@ export function StudentWorkspace({ name, email, section, neet, results }: { name
           <span><b>{title}</b></span>
         </div>
         <div className="journey-actions"><NotificationLink/>
-          <Link href="/student/profile" aria-label="Open my profile" className="student-avatar">{initials}</Link></div>
+          <Link href="/student/profile" aria-label={`${initials} — My profile`} className="student-avatar">{initials}</Link></div>
       </header>
       <div className="student-content">{neet ?? results ?? <AdmissionWorkspace section={section} name={name}/>}
         {!neet && !results && section === "calendar" && <PreparationChecklist account={email}/>}

@@ -1,0 +1,8 @@
+# Daily operations
+
+1. **Administrator.** Open Dashboard to review uncontacted enquiries, active cases, due callbacks and upcoming appointments. Open Enquiries to assign an owner and record contact. Use Students or Admissions to find a case and update its records. Open Follow-ups or Appointments to schedule work. The clock and day boundary are India Standard Time.
+2. **Counsellor.** Start in Dashboard. Review recent assignments and items requiring action. Open My students to see assigned cases and record guidance or a manual recommendation. Use Follow-ups for lead callbacks and Appointments for bookings.
+3. **Student.** Home shows the latest application status, the next activity and pending upload requests. Use My documents only for requested uploads, My counsellor for shared guidance, and Appointments for bookings. Updates and messages contains notices, private messages and support.
+4. **Plans and payments.** Select the student and agreed consultancy plan. Record and verify the actual amount before issuing the receipt. Keep college tuition and official fees separate. Use an owner for authorized adjustments or refunds.
+5. **Website content.** Save business details privately and have an owner review and publish them. Upload supporting images to the private library. Review and approve each replacement individually, attach it to the page or achievement, then archive the old asset when its public access must end. Withdraw consent immediately when asked.
+6. **Announcements.** Use Announcements and support for an academic update or consultancy notice. Target by exam, year or eligible package as needed. Follow-up and appointment activity still appears in the appropriate operational queues and notifications.
