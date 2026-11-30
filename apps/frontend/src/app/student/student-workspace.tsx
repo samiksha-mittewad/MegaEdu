@@ -11,24 +11,24 @@ const groups = [
   { title: "Workspace", links: [
     { key: "dashboard", label: "Overview", icon: LayoutGrid },
     { key: "profile", label: "My profile", icon: UserRound },
-    { key: "admissions", label: "Admission journey", icon: GraduationCap },
-    { key: "documents", label: "Document vault", icon: FileText },
+    { key: "admissions", label: "My admissions", icon: GraduationCap },
+    { key: "documents", label: "Documents", icon: FileText },
   ] },
-  { title: "Explore", links: [
+  { title: "College planning", links: [
     { key: "colleges", label: "Explore colleges", icon: Compass },
     { key: "shortlist", label: "Shortlist", icon: Star },
     { key: "choices", label: "Choice lists", icon: ListOrdered },
-    { key: "neet", label: "NEET predictor", icon: GraduationCap },
+    { key: "neet", label: "College guidance", icon: GraduationCap },
   ] },
   { title: "Guidance", links: [
     { key: "guidance", label: "Counselling", icon: MessageCircle },
     { key: "calendar", label: "Calendar", icon: CalendarDays },
     { key: "notifications", label: "Notifications", icon: Bell },
     { key: "packages", label: "My packages", icon: BookOpen },
-    { key: "community", label: "Community and communication", icon: BookOpen },
+    { key: "community", label: "Messages and community", icon: BookOpen },
     { key: "resources", label: "Resources", icon: BookOpen },
   ] },
-  { title: "Account", links: [
+  { title: "More", links: [
     { key: "settings", label: "Account settings", icon: Settings },
     { key: "results", label: "Results & success stories", icon: GraduationCap },
   ] },
@@ -38,9 +38,12 @@ export function StudentWorkspace({ name, email, section, neet, results }: { name
   const current = neet ? "neet" : results ? "results" : section;
   const title = groups.flatMap(group => group.links).find(link => link.key === current)?.label;
   const initials = (name.trim() || "Student").split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join("");
-  const navigation = groups.map(group => <div className="journey-nav-group" key={group.title}>
-    <p>{group.title}</p>{group.links.map(({ key, label, icon: Icon }) => <Link key={key} href={`/student/${key}`} aria-current={current === key ? "page" : undefined}><Icon size={18} aria-hidden="true"/><span>{label}</span></Link>)}
-  </div>);
+  const navigation = groups.map(group => {
+    const links = group.links.map(({ key, label, icon: Icon }) => <Link key={key} href={`/student/${key}`} aria-current={current === key ? "page" : undefined}><Icon size={18} aria-hidden="true"/><span>{label}</span></Link>);
+    return group.title === "College planning" || group.title === "More" ?
+      <details className="journey-nav-group" key={group.title} open={group.links.some(link => link.key === current) || undefined}><summary>{group.title}</summary>{links}</details> :
+      <div className="journey-nav-group" key={group.title}><p>{group.title}</p>{links}</div>;
+  });
   return <div className="student-shell">
     <a className="skip-link" href="#student-content">Skip to workspace</a>
     <aside className="student-rail">

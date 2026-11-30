@@ -6,7 +6,6 @@ import { ClipboardList, ArrowUpRight, BarChart3, CalendarDays, Download, FileChe
 import { Brand, MobileNavigation } from "../ui/navigation";
 import { Logout } from "../portal-logout";
 import { AdminStudentRecords } from "../student-records";
-import { SiteEditor } from "./site-editor";
 
 const icons = [Users, MessageSquare, UserCheck, CalendarDays, FileCheck2, Globe];
 const attentionLabels = ["New enquiries", "Documents awaiting review"];
@@ -32,15 +31,15 @@ export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm, edi
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const navigation = <>
-    <Link href="/admin/dashboard" aria-current={neet || crm || editorial || analytics ? undefined : "page"}><LayoutGrid size={18} aria-hidden="true"/> Overview</Link>
+    <Link href="/admin/dashboard" aria-current={neet || crm || editorial || analytics ? undefined : "page"}><LayoutGrid size={18} aria-hidden="true"/> Dashboard</Link>
     <a href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-students" : "#admin-students"}><Users size={18} aria-hidden="true"/> Students</a>
-    <a href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-summary" : "#admin-summary"}><BarChart3 size={18} aria-hidden="true"/> Summary</a>
+    <a href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-summary" : "#admin-summary"}><BarChart3 size={18} aria-hidden="true"/> Daily overview</a>
     <a href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-enquiries" : "#admin-enquiries"}><MessageSquare size={18} aria-hidden="true"/> Enquiries</a>
-    <Link href="/admin/crm" aria-current={crm ? "page" : undefined}><ClipboardList size={18} aria-hidden="true"/> Admissions CRM</Link>
-    <Link href="/admin/neet-predictor" aria-current={neet ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> NEET predictor</Link>
-    <Link href="/admin/analytics" aria-current={analytics ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> Business intelligence</Link>
+    <Link href="/admin/crm" aria-current={crm ? "page" : undefined}><ClipboardList size={18} aria-hidden="true"/> Enquiries and admissions</Link>
+    <Link href="/admin/historical-cutoffs" aria-current={neet ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> Historical cutoff records</Link>
+    <Link href="/admin/analytics" aria-current={analytics ? "page" : undefined}><BarChart3 size={18} aria-hidden="true"/> Reports</Link>
     <Link href="/admin/engagement">Engagement and communication</Link>
-    <Link href="/admin/commercial">Commercial operations</Link>
+    <Link href="/admin/commercial">Plans and payments</Link>
     <Link href="/admin/content" aria-current={editorial ? "page" : undefined}><Globe size={18} aria-hidden="true"/> Website content</Link>
   </>;
   return <div className="admin-shell">
@@ -51,7 +50,7 @@ export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm, edi
       <div className="admin-rail-bottom"><Link href="/">Public website <ArrowUpRight size={14} aria-hidden="true"/></Link><Logout staff/></div>
     </aside>
     <main className="admin-main" id="admin-content" tabIndex={-1}>
-      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation><span>Administration <span aria-hidden="true">/</span> <b>{analytics ? "Business intelligence" : editorial ? "Website content" : crm ? "Admissions CRM" : neet ? "NEET predictor" : "Overview"}</b></span></div><a className="admin-avatar" href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-account" : "#admin-account"} aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
+      <header className="admin-top"><div className="flex min-w-0 items-center gap-3"><MobileNavigation title="Admin menu"><nav className="drawer-links" aria-label="Administration">{navigation}<Link href="/">Public website</Link><Logout staff/></nav></MobileNavigation><span>Administration <span aria-hidden="true">/</span> <b>{analytics ? "Business intelligence" : editorial ? "Website content" : crm ? "Admissions CRM" : neet ? "Historical cutoff records" : "Overview"}</b></span></div><a className="admin-avatar" href={neet || crm || editorial || analytics ? "/admin/dashboard#admin-account" : "#admin-account"} aria-label="My account">{(name || "A").slice(0, 1).toUpperCase()}</a></header>
       <div className="admin-content">{analytics ?? editorial ?? crm ?? neet ?? <>
         <section className="admin-hero">
           <div><h1>Operations overview</h1><p>Welcome, {name || "Administrator"}. Review student registrations, enquiries and counselling activity.</p></div>
@@ -71,7 +70,6 @@ export function AdminWorkspace({ name, email, metrics, enquiries, neet, crm, edi
           <div className="admin-table-wrap" tabIndex={0} role="region" aria-label="Recent enquiries table"><table><caption className="sr-only">Recent counselling enquiries</caption><thead><tr><th scope="col">Student</th><th scope="col">Entrance exam</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead><tbody>{matchingLeads.map(lead => <tr key={lead.id}><td>{lead.name}</td><td>{lead.exam?.replaceAll("_", "-") ?? "Not specified"}</td><td><span className="admin-status">{lead.status.replaceAll("_", " ")}</span></td><td>{new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(lead.createdAt))}</td></tr>)}</tbody></table>{!matchingLeads.length && <p className="admin-empty">{enquiries.length ? "No enquiries match your filters." : "New counselling requests will appear here."}</p>}</div>
         </section>
         <AdminStudentRecords/>
-        <SiteEditor/>
         <section id="admin-account" className="admin-account"><span className="admin-metric-icon"><ShieldCheck size={22}/></span><div><h2>Signed-in account</h2><p>{name}</p><p>{email}</p></div><Link href="/admin/forgot-password">Reset password <ArrowUpRight size={16}/></Link></section>
       </>}
       </div>

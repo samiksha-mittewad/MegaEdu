@@ -6,7 +6,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = websiteOrigin();
   if (!origin) return [];
   const base = ["/", "/about", "/services", "/courses", "/colleges", "/admission-guides", "/blogs", "/admission-updates", "/faq",
-    "/appointments", "/communities", "/education-resources", "/counselling-packages", "/contact", "/success-stories", "/neet-college-predictor", "/medical-colleges", "/neet-cutoffs"];
+    "/appointments", "/communities", "/education-resources", "/counselling-packages", "/contact", "/success-stories", "/medical-colleges", "/neet-cutoffs"];
   const links = new Map(base.map(path => [path, undefined as string | undefined]));
   try {
     const catalog = await publicApi<{ pages: { kind: Kind; slug: string; publishedAt: string }[]; colleges: { slug: string; updatedAt: string }[] }>("public/sitemap");

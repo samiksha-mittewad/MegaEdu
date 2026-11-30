@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { Router, type Express } from "express";
 import { z } from "zod";
+import { publishedMediaUrls } from "./media.js";
 import type { PortalAuthorization } from "../../authorization.js";
 
 const kinds = z.enum(["home", "about", "our-team", "services", "courses", "admission-guides", "blogs", "admission-updates", "faq", "privacy-policy", "terms-and-conditions", "disclaimer", "colleges"]);
@@ -16,8 +17,8 @@ const entry = identity.extend({
   affiliation: optionalText(150), recognition: optionalText(150), annualTuitionPaise: z.number().int().min(1).max(1_000_000_000).optional(),
   courseId: optionalText(100), collegeSlugs: z.array(slug).max(30).optional(),
   source: link.optional(), image: z.string().regex(/^\/public-media\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.(?:webp|jpg|jpeg|png)$/i).max(250).optional(),
-  imageAlt: optionalText(160), seoTitle: optionalText(70), seoDescription: optionalText(170), order: z.number().int().min(0).max(10000).default(100),
-}).strict().refine(item => !item.image || Boolean(item.imageAlt), "Approved media requires alternative text.");
+  mediaId: z.uuid().optional(), imageAlt: optionalText(160), seoTitle: optionalText(70), seoDescription: optionalText(170), order: z.number().int().min(0).max(10000).default(100),
+}).strict().refine(item => !(item.image || item.mediaId) || Boolean(item.imageAlt), "Approved media requires alternative text.");
 const listQuery = z.object({
   q: text(100).default(""), page: z.coerce.number().int().min(1).max(10000).default(1),
   stream: optionalText(100), qualification: optionalText(100), exam: optionalText(100), route: optionalText(100),
@@ -33,6 +34,11 @@ const result = (row: { body: unknown; publishedAt: Date | null; updatedAt: Date 
   const parsed = entry.safeParse(row.body);
   return parsed.success ? { ...parsed.data, publishedAt: row.publishedAt, updatedAt: row.updatedAt } : null;
 };
+
+async function withMedia(db: PrismaClient, items: NonNullable<ReturnType<typeof result>>[]) {
+  const urls = await publishedMediaUrls(db, [...new Set(items.flatMap(item => item.mediaId ? [item.mediaId] : []))]);
+  return items.map(({ mediaId, ...item }) => ({ ...item, image: mediaId ? urls.get(mediaId) : item.image }));
+}
 
 export function mountPublicSite(app: Express, db: PrismaClient, authorize: PortalAuthorization) {
   const office = Router();
@@ -85,6 +91,9 @@ export function mountPublicSite(app: Express, db: PrismaClient, authorize: Porta
             const unique = [...new Set(input.data.collegeSlugs)];
             if (await tx.college.count({ where: { slug: { in: unique }, lastVerifiedAt: { lte: new Date() } } }) !== unique.length) return "Related college slugs must identify verified colleges.";
           }
+          if (input.data.mediaId && !(await publishedMediaUrls(tx, [input.data.mediaId])).has(input.data.mediaId)) {
+            return "Choose a currently published image.";
+          }
           const data = { title: input.data.title, body: input.data, status: "PUBLISHED" as const, publishedAt: new Date() };
           await tx.websiteContent.upsert({ where: { key: liveKey }, update: data, create: { ...data, key: liveKey } });
         }
@@ -130,7 +139,7 @@ export function mountPublicSite(app: Express, db: PrismaClient, authorize: Porta
       `,
       db.$queryRaw<{ total: bigint }[]>`SELECT count(*) AS total FROM "WebsiteContent" WHERE ${where}`,
     ]);
-    res.json({ items: rows.map(result).filter(item => item !== null), total: Number(count[0]?.total ?? 0), page });
+    res.set("Cache-Control", "no-store").json({ items: await withMedia(db, rows.map(result).filter(item => item !== null)), total: Number(count[0]?.total ?? 0), page });
   });
   app.get("/api/v1/public/content/:kind/:slug", async (req, res) => {
     const parsed = identity.safeParse(req.params);
@@ -140,7 +149,7 @@ export function mountPublicSite(app: Express, db: PrismaClient, authorize: Porta
     if (!value) return void res.sendStatus(404);
     const colleges = value.collegeSlugs?.length ? await db.college.findMany({ where: { slug: { in: value.collegeSlugs }, lastVerifiedAt: { lte: new Date() } },
       select: collegeFields, orderBy: { name: "asc" } }) : [];
-    res.json({ ...value, colleges });
+    res.set("Cache-Control", "no-store").json({ ...(await withMedia(db, [value]))[0], colleges });
   });
   app.get("/api/v1/public/colleges", async (req, res) => {
     const parsed = collegeQuery.safeParse(req.query);
@@ -188,7 +197,8 @@ export function mountPublicSite(app: Express, db: PrismaClient, authorize: Porta
         select: { body: true, updatedAt: true, publishedAt: true }, take: 30 }),
     ]);
     if (!college) return void res.sendStatus(404);
-    res.json({ ...college, detail: detail && result(detail), courses: related.map(result).filter(item => item !== null).map(({ title, slug }) => ({ title, slug })) });
+    const detailValue = detail && result(detail);
+    res.set("Cache-Control", "no-store").json({ ...college, detail: detailValue ? (await withMedia(db, [detailValue]))[0] : null, courses: related.map(result).filter(item => item !== null).map(({ title, slug }) => ({ title, slug })) });
   });
   app.get("/api/v1/public/sitemap", async (_req, res) => {
     const [pages, colleges] = await Promise.all([

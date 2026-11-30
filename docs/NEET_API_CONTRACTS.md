@@ -1,4 +1,5 @@
 # Phase 3 NEET API
+> Historical phase record. The automated predictor described here was retired in Phase 9.1. See [current scope](PREDICTOR_REMOVAL_REPORT.md).
 
 All JSON responses use the existing `success/data` or `success/error` envelopes. The public group is `/api/v1/neet`.
 

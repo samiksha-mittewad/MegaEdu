@@ -36,9 +36,9 @@ const fullName = (person: Student) => [person.firstName, person.lastName].filter
 const studentLink = (student: Student) => <Link className="text-action" href={`/counsellor/students/${student.id}`}>{fullName(student)}</Link>;
 const when = (form: FormData, name: string) => text(form, name) ? ist(text(form, name)) : undefined;
 
-export function CounsellorWorkspace({ studentId }: { studentId?: string }) {
+export function CounsellorWorkspace({ studentId, initialView = "Overview" }: { studentId?: string; initialView?: "Overview" | "Students" | "Account" }) {
   const [revision, setRevision] = useState(0);
-  const [tab, setTab] = useState("Overview");
+  const [tab, setTab] = useState(initialView as string);
   const refresh = () => setRevision(current => current + 1);
   const operation = useMutation("counsellor", refresh);
   const alerts = useResource<StaffAlerts>("counsellor", base + "/notifications", revision);
@@ -144,7 +144,7 @@ function Library({ revision, kind }: { revision: number; kind: "colleges" | "res
   const resource = useResource<Page<Item>>("counsellor", base + "/" + kind + "?" + filters.params, revision);
   return <section className="neet-panel"><h2>{kind === "colleges" ? "Verified colleges" : "Approved resources"}</h2>
     <label className="field-label">Search {kind}<input type="search" className="field" value={filters.q} onChange={event => filters.setQ(event.target.value)} maxLength={100}/></label>
-    {kind === "colleges" && <p className="field-hint">Explore verified catalogue records. <Link className="text-action" href="/neet-college-predictor">Open published NEET tools</Link></p>}
+    {kind === "colleges" && <p className="field-hint">Explore verified catalogue records. <Link className="text-action" href="/medical-colleges">Browse historical medical college records</Link></p>}
     <Resource value={resource}>{data => <><ul className="space-y-3 my-4">{data.items.map(row => <li key={row.id}>
       <strong>{row.name ?? row.title}</strong><p>{row.city ? `${row.city}, ${row.state} · ${row.type}` : `${row.category} · ${row.summary}`}</p>
       <Source value={row.officialWebsite ?? row.sourceUrl}/>

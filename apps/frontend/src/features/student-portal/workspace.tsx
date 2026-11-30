@@ -154,7 +154,7 @@ function Overview({ data, hasTasks }: { data: Journey; hasTasks: boolean }) {
       <section className="student-panel journey-stack"><span className="student-icon"><CalendarDays size={21}/></span><h2>Next appointment</h2>
         <p>{appointment ? `${appointment.title} · ${time(appointment.startsAt)} IST` : "No upcoming appointment is scheduled."}</p><Link href="/student/guidance">{data.counsellor?.displayName ?? "Get counselling support"}</Link></section>
       <section className="student-panel journey-stack"><span className="student-icon"><Bell size={21}/></span><h2>Stay up to date</h2>
-        <Link href="/student/notifications">View notifications</Link><Link href="/student/neet">Open the NEET predictor</Link>
+        <Link href="/student/notifications">View notifications</Link><Link href="/student/neet">Explore college guidance</Link>
       </section>
     </div>
   </>;

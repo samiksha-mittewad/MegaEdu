@@ -7,7 +7,6 @@ python3 data-pipeline/neet_pipeline.py discover data-pipeline/data/manifest.json
 python3 data-pipeline/neet_pipeline.py download data-pipeline/data/manifest.json data-pipeline/data/raw
 python3 data-pipeline/neet_pipeline.py extract-pdf data-pipeline/data/raw/final.pdf data-pipeline/data/layout.txt
 python3 data-pipeline/neet_pipeline.py aggregate data-pipeline/data/mapping.json data-pipeline/data/manifest.json data-pipeline/data/allotments.csv data-pipeline/data/staged.json
-python3 data-pipeline/backtest.py data-pipeline/data/staged.json
 ```
 
 For a manually obtained official file, register it with its actual official download URL and explicit admission cycle. The tool records a local checksum and leaves review pending.

@@ -15,6 +15,7 @@ import { mountStudentPortal } from "./modules/student/routes.js";
 import { mountStudentServices } from "./modules/student/student-services.js";
 import { mountNeet } from "./modules/neet/routes.js";
 import { mountPublicSite } from "./modules/public-site/routes.js";
+import { managedAchievements, mountWebsiteMedia } from "./modules/public-site/media.js";
 import { mountCommercial } from "./modules/commercial/routes.js";
 import { mountEngagement } from "./modules/engagement/index.js";
 import { mountAnalytics } from "./modules/analytics/routes.js";
@@ -47,7 +48,7 @@ mountCrm(app, db, authorize);
 mountCounsellorWorkspace(app, db, authorize);
 mountStudentPortal(app, db, authorize);
 mountStudentServices(app, db, authorize);
-mountPublicSite(app, db, authorize);
+mountWebsiteMedia(app, db, authorize);
 mountCommercial(app, db, authorize);
 mountEngagement(app, db, authorize);
 mountAnalytics(app, db, authorize);
@@ -106,9 +107,15 @@ app.get("/api/v1/results", async (_req, res) => {
     select: { id: true, displayName: true, result: true, college: true, course: true, year: true, photoPath: true },
     orderBy: { year: "desc" }, take: 100,
   });
-  res.json({ success: true, data });
+  res.set("Cache-Control", "no-store").json({ success: true, data: [...await managedAchievements(db), ...data] });
 });
 const publicContent = z.object({
+  brandName: z.string().trim().min(2).max(100).optional(),
+  businessName: z.string().trim().min(2).max(160).optional(),
+  businessDescription: z.string().trim().min(10).max(800).optional(),
+  address: z.string().trim().min(5).max(300).optional(),
+  openingHours: z.string().trim().min(2).max(150).optional(),
+  phone: z.string().regex(/^\+[1-9]\d{8,14}$/).optional(),
   email: z.email().optional(),
   whatsapp: z.string().regex(/^[1-9]\d{8,14}$/).optional(),
   social: z.array(z.object({ label: z.string().trim().min(1).max(40), url: z.url({ protocol: /^https$/ }) })).max(8).optional(),
@@ -122,12 +129,52 @@ app.get("/api/v1/public/site", async (_req, res) => {
   ]);
   res.json({ content: publicContent.safeParse(content?.body).data ?? {}, colleges, outcomes });
 });
+app.get("/api/v1/admin/content/business", async (req, res) => {
+  if (!await authorize(req, res, "admin")) return;
+  const rows = await db.websiteContent.findMany({ where: { key: { in: ["public-site:draft", "public-site"] } } });
+  res.json(publicContent.safeParse(rows.find(row => row.key === "public-site:draft")?.body ?? rows.find(row => row.key === "public-site")?.body).data ?? {});
+});
+app.put("/api/v1/admin/content/business", async (req, res) => {
+  const actor = await authorize(req, res, "admin");
+  if (!actor) return;
+  const parsed = publicContent.strict().safeParse(req.body);
+  if (!parsed.success) return void res.sendStatus(422);
+  await db.$transaction([
+    db.websiteContent.upsert({ where: { key: "public-site:draft" }, update: { body: parsed.data }, create: { key: "public-site:draft", body: parsed.data } }),
+    db.auditLog.create({ data: { actorId: actor.id, action: "CMS_BUSINESS_DRAFT_SAVED", resourceType: "WebsiteContent", resourceId: "public-site:draft" } }),
+  ]);
+  res.sendStatus(204);
+});
+app.post("/api/v1/admin/content/business/:action", async (req, res) => {
+  const actor = await authorize(req, res, "admin");
+  if (!actor) return;
+  if (actor.role !== "SUPER_ADMIN") return void res.sendStatus(403);
+  if (!["publish", "unpublish"].includes(req.params.action) || req.body?.approved !== true) return void res.sendStatus(422);
+  const publishing = req.params.action === "publish";
+  const outcome = await db.$transaction(async tx => {
+    if (publishing) {
+      const draft = await tx.websiteContent.findUnique({ where: { key: "public-site:draft" } });
+      const parsed = publicContent.strict().safeParse(draft?.body);
+      if (!parsed.success) return 422;
+      const data = { body: parsed.data, status: "PUBLISHED" as const, publishedAt: new Date() };
+      await tx.websiteContent.upsert({ where: { key: "public-site" }, create: { key: "public-site", ...data }, update: data });
+    } else {
+      await tx.websiteContent.updateMany({ where: { key: "public-site" }, data: { status: "ARCHIVED", publishedAt: null } });
+    }
+    await tx.auditLog.create({ data: { actorId: actor.id, action: publishing ? "CMS_BUSINESS_PUBLISHED" : "CMS_BUSINESS_UNPUBLISHED", resourceType: "WebsiteContent", resourceId: "public-site" } });
+    return 204;
+  });
+  res.sendStatus(outcome);
+});
+mountPublicSite(app, db, authorize);
 app.put("/api/v1/admin/site", async (req, res) => {
   const actor = await authorize(req, res, "admin");
   if (!actor) return;
-  const body = publicContent.safeParse(req.body);
+  const body = publicContent.pick({ email: true, whatsapp: true, social: true, testimonials: true }).strict().safeParse(req.body);
   if (!body.success) return void res.sendStatus(422);
-  const data = { body: body.data, status: "PUBLISHED" as const, publishedAt: new Date() };
+  const existing = await db.websiteContent.findUnique({ where: { key: "public-site" } });
+  const business = publicContent.pick({ brandName: true, businessName: true, businessDescription: true, address: true, openingHours: true, phone: true }).safeParse(existing?.status === "PUBLISHED" ? existing.body : {}).data;
+  const data = { body: { ...business, ...body.data }, status: "PUBLISHED" as const, publishedAt: new Date() };
   await db.$transaction([
     db.websiteContent.upsert({ where: { key: "public-site" }, create: { key: "public-site", ...data }, update: data }),
     db.auditLog.create({ data: { actorId: actor.id, action: "PUBLISH", resourceType: "WebsiteContent", resourceId: "public-site" } }),

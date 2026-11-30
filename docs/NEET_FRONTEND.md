@@ -1,4 +1,5 @@
 # NEET UG predictor frontend
+> Historical phase record. The automated predictor described here was retired in Phase 9.1. See [current scope](PREDICTOR_REMOVAL_REPORT.md).
 
 Phase 3 supersedes the demo and local-file activation below. The operational pages now consume the published PostgreSQL snapshot and fail closed. See [Phase 3 backend integration](NEET_BACKEND_INTEGRATION.md).
 

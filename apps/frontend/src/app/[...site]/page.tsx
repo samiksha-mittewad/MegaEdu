@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { outcomeImage, revocableImage } from "@/features/public-site/image-path";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Enquiry } from "../enquiry";
@@ -76,7 +77,7 @@ function Article({ entry }: { entry: Entry & { colleges?: College[] } }) {
   ];
   return <>
     {entry.subtitle && <p className="eyebrow">{entry.subtitle}</p>}
-    {entry.image && <Image src={entry.image} alt={entry.imageAlt ?? ""} width={800} height={480} className="publication-image"/>}
+    {entry.image && <Image unoptimized={revocableImage(entry.image)} src={entry.image} alt={entry.imageAlt ?? ""} width={800} height={480} className="publication-image"/>}
     {facts.some(([, value]) => value) && <dl className="publication-card publication-grid">{facts.filter(([, value]) => value).map(([label, value]) =>
       <div key={label}><dt><strong>{label}</strong></dt><dd>{value}</dd></div>)}</dl>}
     <p className="publication-copy">{entry.content}</p>
@@ -194,8 +195,8 @@ export default async function PageRoute({ params, searchParams }: Props) {
     return <PublicFrame title={selected?.displayName ?? extras[kind]} parent={selected ? { href: "/success-stories", label: extras[kind] } : undefined} summary="Published outcomes shared with permission.">
       {!items.length && <p>No verified results have been published yet.</p>}
       <div className="publication-grid">{items.map(item => <article key={item.id} className="publication-card publication-stack">
-        {item.photoPath && /^\/results\/[a-z0-9/_-]+\.(webp|jpe?g|png)$/i.test(item.photoPath) && <Image width={300} height={340} src={item.photoPath} alt={item.displayName}/>}
-        <h2>{selected ? item.result : <Link href={`/success-stories/${item.id}`}>{item.displayName}</Link>}</h2>
+        {outcomeImage(item.photoPath) && <Image unoptimized={revocableImage(item.photoPath)} width={300} height={340} src={item.photoPath} alt={item.displayName}/>}
+        <h2>{selected ? item.result || item.college : <Link href={`/success-stories/${item.id}`}>{item.displayName}</Link>}</h2>
         {!selected && <p>{item.result}</p>}<p>{[item.course, item.college, item.year].filter(Boolean).join(" · ")}</p>
       </article>)}</div>
     </PublicFrame>;

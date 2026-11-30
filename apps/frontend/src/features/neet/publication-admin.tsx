@@ -98,7 +98,7 @@ export function PublicationAdmin() {
     </section>}
     <dialog className="confirm-dialog" ref={dialog} aria-labelledby="dataset-action"><h3 id="dataset-action">Confirm {pending?.action} for {pending?.version}</h3>
       {pending?.action === "approve" && <label className="neet-check"><input type="checkbox" checked={checked} onChange={event=>setChecked(event.target.checked)}/>I checked the official files and reconciled the aggregate cutoffs.</label>}
-      <p>Publication and restoration change the version used by the public predictor.</p><div className="action-row"><button className="button button-outline" onClick={()=>dialog.current?.close()}>Cancel</button><button className="button" disabled={busy || (pending?.action === "approve" && !checked)} onClick={()=>void update()}>Confirm</button></div>
+      <p>Publication and restoration change the version shown in the public historical cutoff browser.</p><div className="action-row"><button className="button button-outline" onClick={()=>dialog.current?.close()}>Cancel</button><button className="button" disabled={busy || (pending?.action === "approve" && !checked)} onClick={()=>void update()}>Confirm</button></div>
     </dialog>
   </div>;
 }

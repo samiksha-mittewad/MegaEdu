@@ -9,12 +9,12 @@ export const single = new Set<string>(["home", "about", "faq", "privacy-policy",
 export type Entry = {
   kind: Kind; slug: string; title: string; summary: string; content: string; subtitle?: string; stream?: string; qualification?: string;
   exam?: string; route?: string; durationMonths?: number; courseId?: string; collegeSlugs?: string[]; affiliation?: string; recognition?: string; annualTuitionPaise?: number;
-  source?: string; image?: string; imageAlt?: string; seoTitle?: string; seoDescription?: string; order: number;
+  source?: string; image?: string; mediaId?: string; imageAlt?: string; seoTitle?: string; seoDescription?: string; order: number;
   publishedAt?: string | null; updatedAt?: string;
 };
 export type College = { id: string; slug: string; name: string; city: string; state: string; type: string; officialWebsite: string | null; lastVerifiedAt: string; recognition?: string; annualTuitionPaise?: number };
 export type Page<T> = { items: T[]; total: number; page: number };
-export type Outcome = { id: string; displayName: string; result: string; college: string; course: string; year: number; photoPath: string | null };
+export type Outcome = { id: string; displayName: string; result: string; college: string; course: string; year: number | null; photoPath: string | null };
 export function pagePath(kind: Kind, slug: string) {
   if (kind === "home") return "/";
   return single.has(kind) && slug === kind ? "/" + kind : `/${kind}/${slug}`;

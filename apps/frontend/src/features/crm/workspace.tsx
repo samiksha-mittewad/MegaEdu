@@ -12,7 +12,12 @@ type Count={status:string;_count:{_all:number}};
 type Overview={totalLeads:number;stages:Count[];applications:Count[];openFollowUps:number;overdue:number;appointments:number;students:number;documents:number;
   workload:{id:string;displayName:string;_count:{assignments:number;leads:number;crmMeetings:number}}[]};
 type Staff={id:string;name:string;email:string;role:string;staffDisabledAt:string|null};
-const adminTabs=["Overview","Leads","Follow-ups","Students","Applications","Admissions","Documents","Appointments","Staff","Catalogue","Student publications","Activity"];
+const adminTabs = ["Overview", "Leads", "Students", "Applications", "Follow-ups", "Appointments", "Documents"];
+const secondaryTabs = ["Admissions", "Staff", "Catalogue", "Student publications", "Activity"];
+const tabLabels: Record<string, string> = {
+  Leads: "Enquiries", Applications: "Admission applications", Admissions: "Confirmed admissions",
+  Staff: "Team settings", Catalogue: "Colleges and courses", "Student publications": "Student resources and deadlines",
+};
 const counsellorTabs=["Leads","Follow-ups","Students","Applications","Appointments","Shared choice lists"];
 type Tab=typeof adminTabs[number];
 function encodeCsv(value:string|number) {
@@ -71,14 +76,18 @@ function Activity({revision}:{revision:number}) {
   const resource=useResource<Page<{id:string;action:string;createdAt:string;resourceType:string;resourceId:string|null;actor:{name:string}|null}>>("admin","/activity?page="+page,revision);
   return <Resource value={resource}>{data=><><Table name="CRM activity log" head={["Action","Changed by","Record type","Reference","Time (IST)"]} rows={data.items.map(row=>({key:row.id,cells:[display(row.action.replace(/^CRM_/,"")),row.actor?.name??"Former account",row.resourceType,row.resourceId??"—",localDate(row.createdAt)]}))}/><Pager page={page} go={setPage} total={data.total} size={data.pageSize}/></>}</Resource>;
 }
-export function CrmWorkspace({portal,superAdmin=false}:{portal:Exclude<Portal,"student">;superAdmin?:boolean}) {
-  const [view,setView]=useState<Tab>(portal==="admin"?"Overview":"Leads");
+export function CrmWorkspace({portal,superAdmin=false,initialView}:{portal:Exclude<Portal,"student">;superAdmin?:boolean;initialView?:Tab}) {
+  const [view,setView]=useState<Tab>(initialView ?? (portal === "admin" ? "Overview" : "Leads"));
   const [revision,setRevision]=useState(0);
   const refresh=()=>setRevision(value=>value+1);
   const operation=useMutation(portal,refresh);
+  const viewButton = (tab: Tab) => <button key={tab} type="button" aria-current={view === tab ? "page" : undefined} onClick={() => setView(tab)}>{tabLabels[tab] ?? tab}</button>;
   return <section className="crm-workspace">
     <div className="crm-toolbar"><header><h1>{portal==="admin"?"Admissions CRM":"My counselling queue"}</h1><p className="text-megas-muted">{portal==="admin"?"Manage enquiries, student applications and team operations.":"Review your assigned enquiries, students and appointments."}</p></header><button className="button button-outline" onClick={refresh}>Refresh data</button></div>
-    <nav className="neet-tabs my-4" aria-label="CRM sections">{(portal==="admin"?adminTabs:counsellorTabs).map(tab=><button key={tab} type="button" aria-current={view===tab?"page":undefined} onClick={()=>setView(tab)}>{tab}</button>)}</nav>
+    <nav className="neet-tabs my-4" aria-label="CRM sections">{(portal === "admin" ? adminTabs : counsellorTabs).map(viewButton)}</nav>
+    {portal === "admin" && <details className="neet-disclosure mb-4" open={secondaryTabs.includes(view) || undefined}>
+      <summary>More tools and settings</summary><nav className="neet-tabs my-2" aria-label="Additional office tools">{secondaryTabs.map(viewButton)}</nav>
+    </details>}
     <Message notice={operation.notice}/>
     {portal==="admin"?<AdminView view={view} revision={revision} operation={operation} superAdmin={superAdmin}/>:<CrmView view={view} revision={revision} operation={operation} portal={portal}/>}
   </section>;

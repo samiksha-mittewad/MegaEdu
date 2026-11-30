@@ -29,3 +29,4 @@
 .journey-stack progress { width: 100%; accent-color: #28668c; }
 .journey-bell { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.75rem; padding-inline: .3rem; }
 .journey-bell span { padding: .15em .4em; border-radius: 999px; background: #174679; color: white; font-size: .72rem; font-weight: 700; }
+.journey-nav-group > summary { cursor: pointer; padding: .45rem .65rem; font-size: .875rem; font-weight: 600; }

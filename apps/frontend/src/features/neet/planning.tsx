@@ -4,13 +4,13 @@ import { ArrowDown, ArrowUp, Bookmark, GripVertical, MapPin, X } from "lucide-re
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { EmptyState } from "@/app/ui/states";
-import { Browser, ReportButton } from "./browse";
+import { Browser } from "./browse";
 import { Cutoffs, downloadCsv, Trend } from "./cutoffs";
 import { useCatalogue } from "./catalogue";
 import { fee, href, number } from "./model";
-import { ClassificationBadge, CollegeActions, Notice, PageHeading } from "./shared";
-import { AccountShortlist, SavedPredictions } from "./student-account";
-import { usePlan, usePredictions } from "./state";
+import { CollegeActions, Notice, PageHeading } from "./shared";
+import { AccountShortlist } from "./student-account";
+import { usePlan } from "./state";
 
 export function CollegeDetails({ id, student }: { id: string; student?: boolean }) {
   const { catalogue, findCollege } = useCatalogue();
@@ -51,7 +51,6 @@ function AddCollege({ exclude, onAdd, disabled }: { exclude: string[]; onAdd: (i
 export function Compare({ student }: { student?: boolean }) {
   const { catalogue, findCollege } = useCatalogue();
   const list = usePlan("compare");
-  const { active } = usePredictions();
   const [diff, setDiff] = useState(false);
   const [options, setOptions] = useState<Record<string, string>>({});
   const colleges = list.ids.flatMap(id => { const college = findCollege(id); return college ? [college] : []; });
@@ -70,8 +69,6 @@ export function Compare({ student }: { student?: boolean }) {
     { label: "Annual tuition", values: columns.map(({selected}) => fee(selected.tuitionPaise)) },
     { label: "Intake", values: columns.map(({selected}) => selected.intake == null ? "Not available" : String(selected.intake)) },
     ...(["AIR", "State merit rank"] as const).map(type => ({ label: `Closing ${type} by year`, values: columns.map(({history}) => history.filter(row => row.rankType === type).map(row => `${row.year}: ${number(row.close)}`).join(" · ") || "Not available") })),
-    { label: "Published closing AIR", values: columns.map(({selected}) => { const rank = active?.historicalMatches?.[selected.id]?.referenceClosingAir ?? selected.estimatedClosingRank; return rank === null ? "Not available" : number(rank); }) },
-    { label: "Prediction-session classification", values: columns.map(({selected}) => active?.optionIds.includes(selected.id) ? active.historicalMatches?.[selected.id]?.classification ?? selected.classification : "Not in active results") },
   ];
   return <>
     <PageHeading title="Compare medical colleges" description="Put up to four colleges side by side. Choose a seat option for each college."/><Notice/>
@@ -87,7 +84,7 @@ export function Compare({ student }: { student?: boolean }) {
           <thead><tr><th scope="col">College</th>{columns.map(({college, available, selected}) => <th scope="col" key={college.id}><Link href={href("colleges", student) + "/" + college.id}>{college.name}</Link>
             <label className="field-label mt-2">Seat option<select className="field" value={selected.id} onChange={event => setOptions({ ...options, [college.id]: event.target.value })}>{available.map(option => <option key={option.id} value={option.id}>{option.course} · {option.quota}</option>)}</select></label>
           </th>)}</tr></thead>
-          <tbody>{rows.map(row => <tr key={row.label} data-different={diff && new Set(row.values).size > 1}><th scope="row">{row.label}</th>{row.values.map((value,index) => <td key={columns[index].college.id}>{row.label.startsWith("Prediction") && value !== "Not in active results" ? <ClassificationBadge value={active?.historicalMatches?.[columns[index].selected.id]?.classification ?? columns[index].selected.classification}/> : value}</td>)}</tr>)}</tbody>
+          <tbody>{rows.map(row => <tr key={row.label} data-different={diff && new Set(row.values).size > 1}><th scope="row">{row.label}</th>{row.values.map((value,index) => <td key={columns[index].college.id}>{value}</td>)}</tr>)}</tbody>
         </table></div>
       </>}
   </>;
@@ -138,16 +135,5 @@ export function Choices() {
         <div className="action-row"><button type="button" className="icon-button" aria-label={`Move ${college.name} up`} disabled={index===0} onClick={() => reorder(id,index-1)}><ArrowUp size={17} aria-hidden="true"/></button><button type="button" className="icon-button" aria-label={`Move ${college.name} down`} disabled={index===choices.ids.length-1} onClick={() => reorder(id,index+1)}><ArrowDown size={17} aria-hidden="true"/></button><button type="button" className="icon-button" aria-label={`Remove ${college.name}`} onClick={() => choices.update(choices.ids.filter(value => value!==id))}><X size={17} aria-hidden="true"/></button></div>
       </li>;
     })}</ol> : <EmptyState title="Your list is empty">Add a college or import your locally saved shortlist.</EmptyState>}
-  </>;
-}
-
-export function History() {
-  const sessions = usePredictions();
-  return <>
-    <PageHeading title="Prediction session history" description="Recent predictions in this tab. Refreshing clears this history."/><Notice/>
-    <SavedPredictions/>
-    {sessions.sessions.length ? <div className="neet-table-wrap my-5" role="region" aria-label="Prediction history" tabIndex={0}><table className="neet-table"><thead><tr>{["Date", "NEET year", "AIR", "Course", "Authority", "Actions"].map(item => <th key={item} scope="col">{item}</th>)}</tr></thead>
-      <tbody>{sessions.sessions.map(item => <tr key={item.id}><th scope="row">{new Date(item.createdAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</th><td>{item.input.year}</td><td>{number(Number(item.input.air))}</td><td>{item.input.course}</td><td>{item.input.authority}</td><td><div className="action-row"><Link className="button button-outline" href={href("results",true)} onClick={() => sessions.select(item.id)}>View results</Link><ReportButton session={item}/></div></td></tr>)}</tbody></table></div>
-      : <div className="my-5"><EmptyState title="No sessions in this tab"><Link href={href("predictor",true)} className="text-action">Start a prediction</Link></EmptyState></div>}
   </>;
 }

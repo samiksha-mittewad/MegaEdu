@@ -1,7 +1,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from backtest import evaluate
 from neet_pipeline import aggregate, validate_url
 
 
@@ -24,10 +23,3 @@ class PipelineTest(unittest.TestCase):
             source["verificationStatus"] = "unreviewed"
             with self.assertRaises(ValueError):
                 aggregate(mapping, {"documents":[source]}, file)
-
-    def test_evaluation_does_not_leak_target_year(self):
-        records = [{"optionId":"a", "year":year, "rankType":"AIR", "closingRank":rank} for year, rank in [(2022,100),(2023,200),(2024,1000)]]
-        evaluation = evaluate({"cutoffs": records})
-        self.assertEqual({row["year"] for row in evaluation}, {2024})
-        latest = next(row for row in evaluation if row["baseline"] == "latest")
-        self.assertEqual(latest["meanAbsoluteRankError"],800)

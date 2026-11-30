@@ -4,7 +4,6 @@ import request from "supertest";
 import { PrismaClient } from "@prisma/client";
 import { afterAll, describe, expect, it } from "vitest";
 import type { PortalAuthorization } from "../src/authorization.js";
-import { compareCutoffs } from "../src/modules/neet/engine.js";
 import { mountNeet } from "../src/modules/neet/routes.js";
 import { datasetSchema } from "../src/modules/neet/schema.js";
 
@@ -19,14 +18,7 @@ const sample = {
   cutoffs: [cutoff(2024,"AIR",100),cutoff(2025,"AIR",200),cutoff(2025,"State merit rank",900)],
 };
 
-describe("NEET validation and comparison", () => {
-  it("compares completed observations without combining rank types or leaking future years", () => {
-    const actual = compareCutoffs(sample.cutoffs,{year:2025,rank:201,rankType:"AIR"});
-    expect(actual).toMatchObject({mode:"historical",classification:"Above published closing rank",actualClosingRank:200,estimatedClosingRank:null});
-    expect(actual.records.map(row=>row.closingRank)).toEqual([200,100]);
-    expect(compareCutoffs(sample.cutoffs,{year:2027,rank:100,rankType:"AIR"}).mode).toBe("insufficient_data");
-    expect(compareCutoffs(sample.cutoffs,{year:2023,rank:2,rankType:"AIR"}).records).toEqual([]);
-  });
+describe("Historical cutoff validation", () => {
   it("validates provenance, unique cohorts and opening/closing invariants", () => {
     expect(datasetSchema.safeParse(sample).success).toBe(true);
     expect(datasetSchema.safeParse({...sample,cutoffs:[...sample.cutoffs,sample.cutoffs[0]]}).success).toBe(false);
@@ -53,7 +45,6 @@ describe.runIf(process.env.RUN_NEET_DB_TESTS === "1")("NEET PostgreSQL publicati
   const api = request(app);
   const admin = "/api/v1/admin/neet/datasets";
   const root = "/api/v1/neet";
-  const input = { year:2025,rank:150,rankType:"AIR",authority:"MCC",course:"MBBS" };
 
   afterAll(async () => {
     await db.$executeRaw`DELETE FROM "NeetPublication" WHERE "version" IN (${version}, ${alternate})`;
@@ -63,7 +54,7 @@ describe.runIf(process.env.RUN_NEET_DB_TESTS === "1")("NEET PostgreSQL publicati
     await db.$disconnect();
   });
 
-  it("stages privately, independently approves, publishes, serves, saves and rolls back", async () => {
+  it("stages privately, independently approves, publishes, serves and rolls back", async () => {
     const initial = await api.get(root+"/metadata").expect(200);
     expect(initial.body.data.status).toBe("insufficient_data");
     await db.user.createMany({data:Object.entries(actors).map(([name,id])=>({id,name,email:`${name}-${suffix}@example.test`,role:name==="reviewer" ? "SUPER_ADMIN" : name==="stage" ? "ADMIN" : "STUDENT"}))});
@@ -76,14 +67,12 @@ describe.runIf(process.env.RUN_NEET_DB_TESTS === "1")("NEET PostgreSQL publicati
     await api.post(admin+"/approve").set("X-Test-Actor","stage").send({version,reviewedSourceDocuments:true}).expect(403);
     await api.post(admin+"/approve").set("X-Test-Actor","reviewer").send({version,reviewedSourceDocuments:true}).expect(200);
     await api.post(admin+"/publish").set("X-Test-Actor","reviewer").send({version}).expect(200);
-    const prediction = await api.post(root+"/predict").send(input).expect(200);
-    expect(prediction.body.data.items[0].actualClosingRank).toBe(200);
-    await api.post(root+"/student/history").set("X-Test-Actor","student").send({input}).expect(422);
-    const saved = await api.post(root+"/student/history").set("X-Test-Actor","student").send({input,consent:true}).expect(201);
-    const other = await api.get(root+"/student/history").set("X-Test-Actor","other").expect(200);
-    expect(other.body.data.items).toEqual([]);
-    await api.delete(root+"/student/history/"+saved.body.data.id).set("X-Test-Actor","other").expect(404);
-    await api.delete(root+"/student/history/"+saved.body.data.id).set("X-Test-Actor","student").expect(204);
+    const published = await api.get(root+"/catalogue").expect(200);
+    expect(published.body.data.cutoffs).toContainEqual(expect.objectContaining({ closingRank: 200, rankType: "AIR" }));
+    await api.post(root+"/predict").send({}).expect(404);
+    await api.get(root+"/student/history").set("X-Test-Actor","student").expect(404);
+    await api.post(root+"/student/history").set("X-Test-Actor","student").send({}).expect(404);
+    await api.delete(root+"/student/history/obsolete").set("X-Test-Actor","student").expect(404);
     await api.post(admin).set("X-Test-Actor","stage").send({...sample,version:alternate,cutoffs:[...sample.cutoffs,cutoff(2026,"AIR",300)]}).expect(201);
     await api.post(admin+"/approve").set("X-Test-Actor","reviewer").send({version:alternate,reviewedSourceDocuments:true}).expect(200);
     await api.post(admin+"/publish").set("X-Test-Actor","reviewer").send({version:alternate}).expect(200);

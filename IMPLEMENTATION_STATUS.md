@@ -93,3 +93,11 @@ Phase 9 adds membership and moderated community discussions, assignment-scoped m
 ## Phase 10 reporting foundation
 
 The administration workspace now includes live operational reports, date-period comparisons, admission cycle filtering, category breakdowns and audited aggregate CSV exports. Super administrators have a separate cash-collections report sourced from the Phase 8 ledger. See [Phase 10 coverage, metric contracts and open work](docs/ANALYTICS_PHASE10.md). Saved and scheduled reports, additional exports and advanced analytics remain open.
+
+## Phase 9.1 college guidance and workflow simplification
+
+The automated college predictor, its result and history screens, and calculation APIs are retired. Verified historical cutoff browsing, college exploration, shortlisting, manual choice planning and counsellor recommendations remain. Existing data and migrations are preserved. Admin and student navigation was simplified. Client materials have been reviewed privately and publication is pending approval. See the [audit](docs/PHASE_9_1_FEATURE_AUDIT.md), [simplification report](docs/FEATURE_SIMPLIFICATION_REPORT.md) and [content checklist](docs/CONTENT_APPROVAL_CHECKLIST.md).
+
+## Phase 9.1B private media and editorial workflows
+
+Website Content now handles private photos, achievement drafts, and business and contact drafts. Owner approval and consent are enforced by the API. Withdrawn managed photos lose direct public access. The counsellor navigation links directly to the assigned student and CRM queues. Authentic client publication remains pending confirmation. See the [completion matrix](docs/PHASE_9_1B_COMPLETION_MATRIX.md) and [media handover](docs/PHASE_9_1B_MEDIA_AND_HANDOVER.md).

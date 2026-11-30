@@ -14,3 +14,5 @@ The backend owns authentication, authorization and assignment scope. The fronten
 | CMS | Limited publish operation for public contact, social and testimonial settings, with an audit entry. |
 
 Timestamps use UTC semantics at the API boundary. Admin record dates are formatted for Asia/Kolkata. Schema monetary amounts use integer paise.
+
+Phase 9.1 retains the historical cutoff publication and catalogue pipeline for factual college guidance. The automated prediction engine, client session state and runtime history routes are retired. Legacy saved prediction storage remains inactive pending a retention decision.

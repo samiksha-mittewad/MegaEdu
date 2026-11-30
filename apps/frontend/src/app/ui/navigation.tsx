@@ -28,7 +28,7 @@ export function MobileNavigation({ title, children }: { title: string; children:
   </div>;
 }
 
-const links = [{ href: "/about", label: "About" }, { href: "/services", label: "Services" }, { href: "/courses", label: "Courses" }, { href: "/colleges", label: "Colleges" }, { href: "/neet-college-predictor", label: "NEET predictor" }];
+const links = [{ href: "/about", label: "About" }, { href: "/services", label: "Services" }, { href: "/courses", label: "Courses" }, { href: "/colleges", label: "Colleges" }];
 const resources = [{ href: "/communities", label: "Student communities" }, { href: "/education-resources", label: "Educational resources" }, { href: "/counselling-packages", label: "Counselling packages" }, { href: "/admission-guides", label: "Admission guides" }, { href: "/blogs", label: "Articles" },
   { href: "/admission-updates", label: "Admission updates" }, { href: "/success-stories", label: "Success stories" }, { href: "/faq", label: "FAQs" }, { href: "/contact", label: "Contact" }];
 

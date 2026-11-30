@@ -1,4 +1,5 @@
 # Phase 3 test report
+> Historical phase record. The automated predictor described here was retired in Phase 9.1. See [current scope](PREDICTOR_REMOVAL_REPORT.md).
 
 - Python: three tests passed for source validation, rank aggregation and chronological model evaluation.
 - Backend: ten tests passed across existing auth/record workflows and NEET validation, isolated staging, independent review, publication, rollback and history ownership. Lint, TypeScript and build passed.

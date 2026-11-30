@@ -28,7 +28,7 @@ To create the first super administrator, provide `BOOTSTRAP_ADMIN_EMAIL` and `BO
 
 ## Publishing previous results
 
-Place approved portraits in `apps/frontend/public/results/` using neutral filenames. Run `pnpm --filter @megas/backend exec prisma studio` locally and create a `SuccessStory` record with the student's approved display name, verified result, course, college, year and photo path such as `/results/approved-portrait.webp`. Record the permission reference and verification timestamp before setting the status to `PUBLISHED`. Keep supporting consent documents private. Only copy approved files into the public directory.
+Use **Website Content → Photos and achievements** for private photo uploads, review, publication and withdrawal. Keep consent evidence in restricted storage and record its reference in the CMS. Configure `WEBSITE_MEDIA_DIR` on a private writable volume for deployment. See the [media and content handover](docs/PHASE_9_1B_MEDIA_AND_HANDOVER.md).
 
 ### Production readiness
 
@@ -36,7 +36,7 @@ All supplied credentials are local-development placeholders. Authentication, sta
 
 ## NEET historical data
 
-Apply the additive migrations with `pnpm --filter @megas/backend exec prisma migrate deploy`. Start the frontend and backend with `pnpm dev`. The NEET predictor at `/neet-college-predictor` reads the currently approved PostgreSQL dataset. The admin workspace is at `/admin/neet-predictor`. See [data pipeline](docs/NEET_DATA_PIPELINE.md), [coverage](docs/NEET_DATA_COVERAGE.md) and [admin import](docs/NEET_ADMIN_IMPORT_GUIDE.md).
+Apply the additive migrations with `pnpm --filter @megas/backend exec prisma migrate deploy`. Start the frontend and backend with `pnpm dev`. Published observations are available at `/neet-cutoffs` and `/medical-colleges`. Staff manage verified sources at `/admin/historical-cutoffs`. Admissions guidance and student choice lists remain available in their existing portals. See [data pipeline](docs/NEET_DATA_PIPELINE.md), [coverage](docs/NEET_DATA_COVERAGE.md) and [admin import](docs/NEET_ADMIN_IMPORT_GUIDE.md).
 
 ## Admin CRM
 

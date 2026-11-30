@@ -11,7 +11,7 @@ export type PublishedCutoff = {
 export type PublishedCatalogue = {
   datasetVersion: string | null;
   colleges: College[];
-  options: Omit<SeatOption, "classification" | "estimatedClosingRank" | "tuitionPaise" | "intake" | "duration">[];
+  options: Omit<SeatOption, "tuitionPaise" | "intake" | "duration">[];
   cutoffs: PublishedCutoff[];
 };
 
@@ -25,7 +25,7 @@ export function toCatalogue(data: PublishedCatalogue): Catalogue {
   return {
     version: data.datasetVersion ?? "",
     colleges: data.colleges,
-    options: data.options.map(option => ({ ...option, tuitionPaise: null, intake: null, duration: null, classification: "Insufficient Data", estimatedClosingRank: null })),
+    options: data.options.map(option => ({ ...option, tuitionPaise: null, intake: null, duration: null })),
     cutoffs: data.cutoffs.map(toCutoff),
   };
 }

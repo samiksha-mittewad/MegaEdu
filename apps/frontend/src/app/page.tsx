@@ -1,3 +1,4 @@
+import { revocableImage } from "@/features/public-site/image-path";
 import { publicApi, websiteOrigin } from "@/features/public-site/api";
 import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarCheck, Compass, FileCheck2, GraduationCap, MapPin, Stethoscope } from "lucide-react";
 import Link from "next/link";
@@ -79,10 +80,10 @@ export default async function Home() {
               <p className="hero-description">{home?.summary ?? "Personal admission counselling for medical and engineering aspirants. Understand your options, build a shortlist and know what to do next."}</p>
               <div className="action-row"><a className="button" href="#contact">Request counselling <ArrowRight size={18} aria-hidden="true"/></a><Link className="button button-outline" href="/colleges">Explore colleges <ArrowDown size={16} aria-hidden="true"/></Link></div>
             </HeroEntrance>
-            <Link className="text-action" href="/neet-college-predictor">NEET UG predictor <ArrowUpRight size={16} aria-hidden="true"/></Link>
+
           </div>
           <Reveal preset="image" className="hero-visual">
-            {home?.image ? <Image src={home.image} alt={home.imageAlt ?? ""} width={800} height={560} preload className="home-approved-image"/> : <div className="guide-sheet">
+            {home?.image ? <Image unoptimized={revocableImage(home.image)} src={home.image} alt={home.imageAlt ?? ""} width={800} height={560} preload className="home-approved-image"/> : <div className="guide-sheet">
               <div className="guide-top"><span><Compass size={21} aria-hidden="true"/> Admissions guide</span><GraduationCap size={28} aria-hidden="true"/></div>
               <h2>Find your way forward.</h2>
               <ol>
@@ -113,9 +114,9 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="neet-tools" className="site-width section editorial">
-        <Reveal><div className="section-heading"><p className="eyebrow">NEET UG · Historical records</p><h2>From rank to a college shortlist.</h2><p>Enter your rank and preferences, explore college options, then compare and shortlist. Ask a counsellor when you’re ready to discuss your options.</p></div></Reveal>
-        <div className="guide-sheet neet-home-guide"><GraduationCap size={27} aria-hidden="true"/><h3>Plan your next admission step</h3><p className="field-hint">Check where official MBBS and BDS allotment records are available.</p><div className="action-row mt-4"><Link className="button" href="/neet-college-predictor">Try the predictor <ArrowRight size={17} aria-hidden="true"/></Link><Link className="button button-outline" href="/medical-colleges">Explore medical colleges</Link></div></div>
+      <section id="college-guidance" className="site-width section editorial">
+        <Reveal><div className="section-heading"><p className="eyebrow">NEET UG · Historical records</p><h2>Build a college shortlist with your counsellor.</h2><p>Explore medical colleges and published allotment records. A counsellor can help you compare courses, understand the applicable rules and prepare your preferences.</p></div></Reveal>
+        <div className="guide-sheet neet-home-guide"><GraduationCap size={27} aria-hidden="true"/><h3>Plan your next admission step</h3><p className="field-hint">Check where official MBBS and BDS allotment records are available.</p><div className="action-row mt-4"><Link className="button" href="/#contact">Request counselling <ArrowRight size={17} aria-hidden="true"/></Link><Link className="button button-outline" href="/medical-colleges">Explore medical colleges</Link></div></div>
       </section>
       <Results/>
       <Suspense fallback={null}><PublishedResources/></Suspense>
@@ -148,7 +149,7 @@ export default async function Home() {
     <footer className="site-footer">
       <div className="site-width footer-grid">
         <div><Brand inverse/><p>Admissions counselling in Akola, Maharashtra.</p></div>
-        <nav aria-label="Explore"><strong>Explore</strong><a href="#pathways">Course pathways</a><a href="#colleges">College directory</a><a href="#results">Student outcomes</a><Link href="/neet-college-predictor">NEET predictor</Link></nav>
+        <nav aria-label="Explore"><strong>Explore</strong><a href="#pathways">Course pathways</a><a href="#colleges">College directory</a><a href="#results">Student outcomes</a><Link href="/medical-colleges">Medical college records</Link></nav>
         <nav aria-label="Support"><strong>Support</strong><a href="#contact">Request counselling</a><a href="#faq">FAQs</a><Link href="/about">About MEGA’S</Link><Suspense fallback={null}><ApprovedLegalLinks/></Suspense></nav>
         <div><strong>Contact</strong><Suspense><ContactLinks site={site}/></Suspense><a href="#contact">Send an enquiry</a></div>
       </div>

@@ -33,3 +33,11 @@ Protected app routes use 401 for a missing session and 403 for the wrong role or
 ### Administration analytics
 
 See the [Phase 10 analytics contracts](ANALYTICS_PHASE10.md#api-and-permissions) for the report catalogue, date range and admission-cycle filters, response and CSV formats, and the super administrator finance boundary.
+
+### Phase 9.1 retirement
+
+The automated `POST /api/v1/neet/predict` and student prediction history routes are retired and return 404. Factual catalogue, published cutoff, comparison, shortlist and independently reviewed historical publication endpoints remain available. See [Predictor removal](PREDICTOR_REMOVAL_REPORT.md).
+
+### Phase 9.1B Website Content
+
+See [private media, business draft and publication contracts](PHASE_9_1B_MEDIA_AND_HANDOVER.md#routes).

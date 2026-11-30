@@ -1,29 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
-import { defaults, type PredictionInput, type PredictionSession } from "./model";
+import { useSyncExternalStore } from "react";
 import { useCatalogue } from "./catalogue";
-
-function usePredictionState() {
-  const [sessions, setSessions] = useState<PredictionSession[]>([]);
-  const [activeId, select] = useState<string>();
-  const [draft, setDraft] = useState<PredictionInput>(defaults);
-  return { sessions, select, draft, setDraft, active: sessions.find(item => item.id === activeId), add(session: PredictionSession) {
-    setSessions(current => [session, ...current].slice(0, 20));
-    select(session.id);
-  } };
-}
-
-const Sessions = createContext<ReturnType<typeof usePredictionState> | null>(null);
-export function PredictionProvider({ children }: { children: ReactNode }) {
-  const state = usePredictionState();
-  return <Sessions.Provider value={state}>{children}</Sessions.Provider>;
-}
-export function usePredictions() {
-  const state = useContext(Sessions);
-  if (!state) throw new Error("PredictionProvider is required");
-  return state;
-}
 
 const changed = "megas-neet-plan-change";
 const empty: string[] = [];

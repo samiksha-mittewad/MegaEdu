@@ -3,25 +3,25 @@
 import Link from "next/link";
 import { ArrowRight, Bookmark, GitCompareArrows, Info } from "lucide-react";
 import type { ReactNode } from "react";
-import { href, type Classification, type Tool } from "./model";
+import { href, type Tool } from "./model";
 import { useCatalogue } from "./catalogue";
 import { usePlan } from "./state";
 
 export function Notice({ children }: { children?: ReactNode }) {
   const { catalogue, officialMode } = useCatalogue();
-  return <div className="neet-notice"><Info size={19} aria-hidden="true"/><p><strong>{officialMode && !children ? "Historical comparison" : "Data availability"}</strong> {children ?? (officialMode ? `Published record years in this dataset: ${Array.from(new Set(catalogue.cutoffs.map(row => row.year))).sort().join(", ")}. Coverage varies by seat and round. Historical ranks do not determine eligibility or guarantee admission.` : "No reviewed official dataset has been published. Historical comparisons will appear when verified data are available.")}</p></div>;
+  return <div className="neet-notice"><Info size={19} aria-hidden="true"/><p><strong>{officialMode && !children ? "Historical comparison" : "Data availability"}</strong> {children ?? (officialMode ? `Published record years in this dataset: ${Array.from(new Set(catalogue.cutoffs.map(row => row.year))).sort().join(", ")}. Coverage varies by seat and round. Historical ranks do not determine eligibility or guarantee admission.` : "No reviewed official dataset has been published. Historical records will appear when verified data are available.")}</p></div>;
 }
 
 const links: { tool: Tool; label: string }[] = [
-  { tool: "predictor", label: "Predictor" }, { tool: "colleges", label: "Colleges" }, { tool: "cutoffs", label: "Cutoffs" },
+  { tool: "colleges", label: "Colleges" }, { tool: "cutoffs", label: "Cutoffs" },
   { tool: "compare", label: "Compare" }, { tool: "saved", label: "Shortlist" }, { tool: "choices", label: "Choice builder" },
 ];
 export function ToolNav({ current, student }: { current: Tool; student?: boolean }) {
   const compare = usePlan("compare");
   const saved = usePlan("saved");
-  return <nav aria-label="NEET tools" className="neet-tabs">
-    {[...links, ...(student ? [{ tool: "history" as const, label: "Session history" }] : [])].map(({ tool, label }) => (
-      <Link key={tool} href={href(tool, student)} aria-current={tool === current || (current === "results" && tool === "predictor") ? "page" : undefined}>
+  return <nav aria-label="College guidance" className="neet-tabs">
+    {links.map(({ tool, label }) => (
+      <Link key={tool} href={href(tool, student)} aria-current={tool === current ? "page" : undefined}>
         {label}{tool === "compare" && compare.ids.length ? ` (${compare.ids.length})` : tool === "saved" && saved.ids.length ? ` (${saved.ids.length})` : ""}
       </Link>
     ))}
@@ -50,8 +50,4 @@ export function CollegeActions({ id, student = false, details = true }: { id: st
     <button type="button" className="button button-outline" aria-pressed={bookmarked} onClick={() => saved.toggle(id)}><Bookmark size={16} aria-hidden="true"/>{bookmarked ? "Saved" : "Save college"}</button>
     <button type="button" className="button button-outline" aria-pressed={selected} disabled={!selected && compare.ids.length >= 4} onClick={() => compare.toggle(id)}><GitCompareArrows size={16} aria-hidden="true"/>{selected ? "Added to compare" : compare.ids.length >= 4 ? "Compare list full" : "Compare"}</button>
   </div>;
-}
-
-export function ClassificationBadge({ value }: { value: Classification }) {
-  return <span className="neet-badge" data-kind={value}>{value}</span>;
 }

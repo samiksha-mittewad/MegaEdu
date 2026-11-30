@@ -1,4 +1,5 @@
 # NEET prediction and comparison
+> Historical phase record. The automated predictor described here was retired in Phase 9.1. See [current scope](PREDICTOR_REMOVAL_REPORT.md).
 
 For an exact seat cohort and rank type, completed target-year observations compare the submitted rank with the published closing rank. An equal or lower number is within the closing rank. A higher number is above it. This is historical comparison, not a forecast or a guarantee.
 

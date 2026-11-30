@@ -52,15 +52,5 @@ export const datasetSchema = z.object({
   if ([...optionIds].some(optionId => !represented.has(optionId))) issue("Every seat cohort needs at least one source record");
 });
 
-export const predictionSchema = z.object({
-  year: z.number().int().min(2022).max(2027),
-  rank, rankType: z.enum(["AIR", "State merit rank"]),
-  authority, course,
-  quota: quota.optional(), round: round.optional(), category: label.optional(),
-  states: z.array(label).max(40).default([]), ownership: z.array(ownership).max(5).default([]),
-  budgetPaise: z.number().int().nonnegative().optional(), location: z.string().trim().max(100).optional(),
-}).strict();
-
 export type Dataset = z.infer<typeof datasetSchema>;
 export type Cutoff = z.infer<typeof cutoffSchema>;
-export type PredictionInput = z.infer<typeof predictionSchema>;

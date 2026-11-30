@@ -1,15 +1,13 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { json, Router, type Express, type Response } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import type { PortalAuthorization } from "../../authorization.js";
-import { compareCutoffs } from "./engine.js";
-import { authority, course, datasetSchema, predictionSchema, round, type Dataset, type PredictionInput } from "./schema.js";
+import { authority, course, datasetSchema, round, type Dataset } from "./schema.js";
 
 type Catalogue = Pick<Dataset, "colleges" | "options">;
 type Published = { version: string; catalogue: Catalogue };
 const empty: Catalogue = { colleges: [], options: [] };
-const guidance = "Historical allotment ranks are not eligibility decisions, admission probabilities or guarantees.";
 const versionInput = z.object({ version: z.string().regex(/^[a-z0-9-]{1,100}$/) }).strict();
 const searchInput = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25), offset: z.coerce.number().int().min(0).max(150000).default(0),
@@ -107,69 +105,6 @@ export function mountNeet(app: Express, db: PrismaClient, authorize: PortalAutho
   api.get(["/fees", "/seat-matrix"], (_req, res) => {
     success(res, { status: "insufficient_data", items: [], message: "Verified fee and seat-matrix data have not been published." });
   });
-  async function predict(input: PredictionInput) {
-    const active = await published();
-    const options = active?.catalogue.options ?? [];
-    const colleges = new Map(active?.catalogue.colleges.map(college => [college.id, college]));
-    const grouped = new Map<string, Dataset["cutoffs"]>();
-    for (const row of active ? await cutoffs(active.version) : []) {
-      const bucket = grouped.get(row.optionId);
-      if (bucket) bucket.push(row);
-      else grouped.set(row.optionId, [row]);
-    }
-    const items = options.flatMap(option => {
-      const college = colleges.get(option.collegeId);
-      if (!college || input.budgetPaise !== undefined || option.authority !== input.authority || option.course !== input.course
-        || (input.quota && option.quota !== input.quota) || (input.round && option.round !== input.round)
-        || (input.category && option.category.toLowerCase() !== input.category.toLowerCase())
-        || (input.states.length && !input.states.includes(college.state)) || (input.ownership.length && !input.ownership.includes(college.ownership))
-        || (input.location && !`${college.city} ${college.state}`.toLowerCase().includes(input.location.toLowerCase()))) return [];
-      return [{ option, college, ...compareCutoffs(grouped.get(option.id) ?? [], input), eligibility: "unverified", annualTuitionPaise: null, intake: null }];
-    });
-    return {
-      status: items.some(row => row.mode === "historical") ? "historical" : "insufficient_data",
-      datasetVersion: active?.version ?? null, modelVersion: "historical-comparison-v1", year: input.year, rankType: input.rankType,
-      total: items.length, items: items.slice(0, 100), disclaimer: guidance,
-      limitation: input.budgetPaise !== undefined ? "Verified tuition is unavailable for budget filtering." : active ? null : "No reviewed official dataset has been published.",
-    };
-  }
-
-
-  api.post("/predict", async (req, res) => {
-    const result = predictionSchema.safeParse(req.body);
-    if (!result.success) return fail(res, 422, "INVALID_PREDICTION", "Check the rank, year and counselling preferences.");
-    success(res, await predict(result.data));
-  });
-
-  api.get("/student/history", async (req,res) => {
-    const actor = await authorize(req,res,"student");
-    if (!actor) return;
-    const items = await db.$queryRaw`SELECT "id","datasetVersion","input","result","createdAt" FROM "NeetSavedPrediction"
-      WHERE "userId"=${actor.id} ORDER BY "createdAt" DESC LIMIT 30`;
-    success(res,{ items });
-  });
-  api.post("/student/history", async (req,res) => {
-    const actor = await authorize(req,res,"student");
-    if (!actor) return;
-    const parsed = z.object({ consent:z.literal(true), input:predictionSchema }).strict().safeParse(req.body);
-    if (!parsed.success) return fail(res,422,"INVALID_SAVE","A valid prediction and explicit consent are required.");
-    const input = parsed.data.input;
-    const result = await predict(input);
-    if (!result.datasetVersion || result.status !== "historical") return fail(res,409,"NO_PUBLISHED_COMPARISON","There is no published comparison to save.");
-    const id = randomUUID();
-    const [saved] = await db.$queryRaw<{id:string;createdAt:Date}[]>`INSERT INTO "NeetSavedPrediction"
-      ("id","userId","datasetVersion","input","result") VALUES (${id},${actor.id},${result.datasetVersion},${JSON.stringify(input)}::jsonb,${JSON.stringify(result)}::jsonb)
-      RETURNING "id","createdAt"`;
-    res.status(201).json({success:true,data:saved});
-  });
-  api.delete("/student/history/:id", async (req,res) => {
-    const actor = await authorize(req,res,"student");
-    if (!actor) return;
-    const count = await db.$executeRaw`DELETE FROM "NeetSavedPrediction" WHERE "userId"=${actor.id} AND "id"=${req.params.id}`;
-    if (!count) return fail(res,404,"PREDICTION_NOT_FOUND","No saved prediction matches that identifier.");
-    res.sendStatus(204);
-  });
-
   api.get("/student/shortlist", async (req,res) => {
     const actor = await authorize(req,res,"student");
     if (!actor) return;

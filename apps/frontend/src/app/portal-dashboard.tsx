@@ -17,7 +17,7 @@ import { StudentResults } from "./student/student-results";
 
 export type Portal = "student" | "admin" | "counsellor";
 
-export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false, studentSection, assignedStudent, editorial, finance = false, communications = false, analytics }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean; studentSection?: Section; assignedStudent?: string; editorial?: ReactNode; finance?: boolean; communications?: boolean; analytics?: ReactNode }) {
+export async function PortalDashboard({ portal, profile = false, results = false, neet, crm = false, studentSection, assignedStudent, editorial, finance = false, communications = false, analytics, counsellorView = "Overview", crmView = "Leads" }: { portal: Portal; profile?: boolean; results?: boolean; neet?: ReactNode; crm?: boolean; studentSection?: Section; assignedStudent?: string; editorial?: ReactNode; finance?: boolean; communications?: boolean; analytics?: ReactNode; counsellorView?: "Overview" | "Students" | "Account"; crmView?: "Leads" | "Follow-ups" | "Appointments" }) {
   const cookie = (await headers()).get("cookie") ?? "";
   const login = portal === "student" ? "/login" : "/admin/login";
   const origin = process.env.API_URL ?? "http://127.0.0.1:4000";
@@ -43,13 +43,23 @@ export async function PortalDashboard({ portal, profile = false, results = false
     results={results ? <StudentResults/> : undefined}
   />;
   if (portal === "admin") return <AdminWorkspace name={data.name} email={data.email} metrics={data.metrics} enquiries={data.enquiries} neet={neet} analytics={analytics} editorial={finance ? <CommercialWorkspace role="admin" superAdmin={data.role === "SUPER_ADMIN"}/> : editorial} crm={crm ? <CrmWorkspace portal="admin" superAdmin={data.role==="SUPER_ADMIN"}/> : undefined}/>;
-  const navigation = <><Link href="/counsellor/dashboard" aria-current={crm?undefined:"page"}><LayoutDashboard size={18} aria-hidden="true"/> Overview</Link><Link href="/counsellor/crm" aria-current={crm?"page":undefined}>CRM queue</Link><Link href="/counsellor/communications" aria-current={communications ? "page" : undefined}>Communication centre</Link><Link href="/">Public website</Link><Logout staff/></>;
+  const active = assignedStudent ? "students" : communications ? "messages" : crm ? crmView : counsellorView;
+  const navigation = <>
+    <Link href="/counsellor/dashboard" aria-current={active === "Overview" ? "page" : undefined}><LayoutDashboard size={18} aria-hidden="true"/> Dashboard</Link>
+    <Link href="/counsellor/dashboard?view=students" aria-current={active === "Students" || active === "students" ? "page" : undefined}>My students</Link>
+    <Link href="/counsellor/crm" aria-current={active === "Leads" ? "page" : undefined}>Enquiries</Link>
+    <Link href="/counsellor/crm?view=follow-ups" aria-current={active === "Follow-ups" ? "page" : undefined}>Follow-ups</Link>
+    <Link href="/counsellor/crm?view=appointments" aria-current={active === "Appointments" ? "page" : undefined}>Appointments</Link>
+    <Link href="/counsellor/dashboard?view=profile" aria-current={active === "Account" ? "page" : undefined}>Profile</Link>
+    <Link href="/counsellor/communications" aria-current={communications ? "page" : undefined}>Messages</Link>
+    <Link href="/">Public website</Link><Logout staff/>
+  </>;
   return <div className="counsellor-shell">
     <a className="skip-link" href="#counsellor-content">Skip to workspace</a>
     <aside className="counsellor-rail"><Brand/><nav aria-label="Counsellor navigation">{navigation}</nav></aside>
     <main className="counsellor-main" id="counsellor-content" tabIndex={-1}>
       <header className="counsellor-top"><div className="flex items-center gap-3"><MobileNavigation title="Counsellor menu"><nav className="drawer-links" aria-label="Counsellor navigation">{navigation}</nav></MobileNavigation><b>Counsellor workspace</b></div></header>
-      <div className="counsellor-content">{communications ? <EngagementWorkspace role="counsellor"/> : crm ? <CrmWorkspace portal="counsellor"/> : <CounsellorWorkspace studentId={assignedStudent}/>}</div>
+      <div className="counsellor-content">{communications ? <EngagementWorkspace role="counsellor"/> : crm ? <CrmWorkspace key={crmView} portal="counsellor" initialView={crmView}/> : <CounsellorWorkspace key={counsellorView} studentId={assignedStudent} initialView={counsellorView}/>}</div>
     </main>
   </div>;
 }

@@ -1,10 +1,11 @@
+import { outcomeImage, revocableImage } from "@/features/public-site/image-path";
 import Image from "next/image";
 import { EmptyState } from "./ui/states";
 import { Skeleton } from "./ui/states";
 import { Suspense } from "react";
 export { Enquiry } from "./enquiry";
 
-type Story = { id: string; displayName: string; result: string; college: string; course: string; year: number; photoPath: string };
+type Story = { id: string; displayName: string; result: string; college: string; course: string; year: number | null; photoPath: string | null };
 
 async function ResultsList() {
   let stories: Story[];
@@ -18,8 +19,8 @@ async function ResultsList() {
   }
   return stories.length ? <div className="results-grid">{stories.map(story =>
     <article className="public-result" key={story.id}>
-      {/^\/results\/[\w-]+\.(jpg|jpeg|png|webp)$/i.test(story.photoPath) && <Image src={story.photoPath} width={480} height={360} sizes="(max-width: 600px) 92vw, (max-width: 1024px) 45vw, 380px" alt={`Portrait of ${story.displayName}`}/>}
-      <div className="public-result-content"><p>{story.year}</p><h3>{story.displayName}</h3><strong>{story.result}</strong><p>{story.course} · {story.college}</p></div>
+      {outcomeImage(story.photoPath) && <Image unoptimized={revocableImage(story.photoPath)} src={story.photoPath} width={480} height={360} sizes="(max-width: 600px) 92vw, (max-width: 1024px) 45vw, 380px" alt={`Portrait of ${story.displayName}`}/>}
+      <div className="public-result-content"><p>{story.year}</p><h3>{story.displayName}</h3><strong>{story.result}</strong><p>{[story.course, story.college].filter(Boolean).join(" · ")}</p></div>
     </article>)}</div> : <EmptyState title="Verified admission results are awaiting publication">Student outcomes will appear here once they’re approved for publication.</EmptyState>;
 }
 

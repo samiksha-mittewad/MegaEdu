@@ -10,7 +10,7 @@ type Option = { id: string; name: string };
 const endpoint = "/api/v1/admin/content";
 const fields = [
   ["title", "Page title", 150], ["summary", "Summary", 320], ["subtitle", "Subtitle or designation", 140],
-  ["source", "Verified source (HTTPS)", 500], ["image", "Approved /public-media/ asset path", 250], ["imageAlt", "Image alternative text", 160],
+  ["source", "Verified source (HTTPS)", 500], ["imageAlt", "Image alternative text", 160],
   ["seoTitle", "Search title", 70], ["seoDescription", "Search description", 170],
 ] as const;
 
@@ -27,6 +27,7 @@ async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> 
 
 export function PublicationEditor() {
   const [rows, setRows] = useState<Row[]>([]);
+  const [media, setMedia] = useState<Option[]>([]);
   const [courses, setCourses] = useState<Option[]>([]);
   const [stats, setStats] = useState<{ entryPoint: string | null; count: number }[]>([]);
   const [kind, setKind] = useState<Kind>("services");
@@ -38,8 +39,8 @@ export function PublicationEditor() {
   const [pending, setPending] = useState(false);
   useEffect(() => {
     let active = true;
-    Promise.all([api<Row[]>("/"), api<Option[]>("/courses"), api<typeof stats>("/enquiries")])
-      .then(([entries, options, counts]) => { if (active) { setRows(entries); setCourses(options); setStats(counts); } })
+    Promise.all([api<Row[]>("/"), api<Option[]>("/courses"), api<typeof stats>("/enquiries"), api<Option[]>("/library/published")])
+      .then(([entries, options, counts, photos]) => { if (active) { setRows(entries); setCourses(options); setStats(counts); setMedia(photos); } })
       .catch((error: Error) => { if (active) setNotice({ text: error.message, error: true }); });
     return () => { active = false; };
   }, [ver]);
@@ -60,7 +61,7 @@ export function PublicationEditor() {
     const get = (key: string) => String(data.get(key) ?? "").trim();
     const optionals = Object.fromEntries([...fields.map(([key]) => key), "stream", "qualification", "exam", "route", "courseId", "affiliation", "recognition"]
       .flatMap(key => get(key) ? [[key, get(key)]] : []));
-    return { ...optionals, kind, slug: get("slug"), title: get("title"), summary: get("summary"), content: get("content"), order: Number(get("order") || 100),
+    return { ...optionals, mediaId: get("mediaId") || undefined, image: get("mediaId") ? undefined : selected?.image, kind, slug: get("slug"), title: get("title"), summary: get("summary"), content: get("content"), order: Number(get("order") || 100),
       durationMonths: get("durationMonths") ? Number(get("durationMonths")) : undefined,
       annualTuitionPaise: get("annualTuition") ? Math.round(Number(get("annualTuition")) * 100) : undefined,
       collegeSlugs: get("collegeSlugs") ? [...new Set(get("collegeSlugs").split(",").map(value => value.trim()).filter(Boolean))] : undefined,
@@ -106,6 +107,11 @@ export function PublicationEditor() {
           {fields.map(([name, label, max]) => <label key={name} className="field-label">{label}<input name={name} type={name === "source" ? "url" : "text"}
             maxLength={max} required={name === "title" || name === "summary" || name === "source" && (kind === "courses" || kind === "colleges")}
             defaultValue={selected?.[name] ?? ""} className="field"/></label>)}
+          <label className="field-label">Photo from Media Library<select name="mediaId" className="field" defaultValue={selected?.mediaId ?? ""}>
+            <option value="">No library photo</option>
+            {selected?.mediaId && !media.some(item => item.id === selected.mediaId) && <option value={selected.mediaId}>Previously selected photo is unavailable</option>}
+            {media.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>
           <label className="field-label">Page content<textarea className="field" required name="content" rows={9} maxLength={18000} defaultValue={selected?.content}/></label>
           {kind === "courses" && <>
             <Select name="courseId" label="Canonical CRM course" options={courses} value={selected?.courseId}/>
