@@ -44,6 +44,7 @@ export async function mail(
   );
 
   if (!response.ok) {
+    console.error("Brevo API details:", await response.text());
     console.error(
       "Brevo email delivery failed:",
       response.status
