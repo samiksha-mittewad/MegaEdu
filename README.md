@@ -58,6 +58,30 @@ Set `SITE_URL` to the approved public origin to enable the sitemap and canonical
 
 After deploying the checked-in migrations, open `/admin/commercial` with an authorized staff account. The public catalogue is at `/counselling-packages`, and students see their own agreements at `/student/packages`. Payment verification can require a second administrator globally or by method. See [Phase 8 operating notes](docs/COMMERCIAL_PHASE8.md).
 
-## Community and communication
+## Updates, messages and reports
 
-Apply the latest migration, then open `/admin/engagement`, `/student/community` or `/counsellor/communications` with the applicable account. Public discovery is at `/communities` and `/education-resources`. See the [community audit and migration notes](docs/COMMUNITY_ARCHITECTURE.md) and [communication guide](docs/COMMUNICATION_USER_GUIDE.md).
+Open **Updates and messages** from the portal navigation. Public approved resources are at `/education-resources`. Social discovery and discussions have been retired. Reports and aggregate CSV exports are at `/admin/analytics`. Finance reports require a super administrator. See the [small-team guide](docs/SMALL_TEAM_OPERATIONS.md) and [reporting notes](docs/ANALYTICS_PHASE10.md).
+
+## Local client acceptance on Windows
+
+Use `pnpm.cmd` in PowerShell. Keep the existing `apps/backend/.env` if it already points to the approved local database and SMTP service. Set `FRONTEND_URL=http://localhost:3000`, keep the API on its default loopback bind, and use private writable directories for `STUDENT_DOCUMENT_DIR` and `WEBSITE_MEDIA_DIR`. Set the frontend shell's `API_URL` to `http://127.0.0.1:4000`. `.env.example` lists the configuration keys. The local filesystems serve student documents and CMS media, so MinIO is optional for acceptance.
+
+```powershell
+docker compose up -d --wait postgres mailpit
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd db:generate
+pnpm.cmd --filter @megas/backend exec prisma migrate status
+```
+
+For a fresh isolated acceptance database, apply the checked-in migrations with `pnpm.cmd --filter @megas/backend exec prisma migrate deploy` after confirming the datasource. For an existing database with pending migrations, verify the target and backup before applying changes.
+
+Start `pnpm.cmd --filter @megas/backend dev` in one terminal. In another terminal run:
+
+```powershell
+$env:API_URL = 'http://127.0.0.1:4000'
+pnpm.cmd --filter @megas/frontend dev --hostname 127.0.0.1
+```
+
+Open `http://localhost:3000` and verify `http://127.0.0.1:4000/health` and `/ready`. Mailpit is at `http://127.0.0.1:8025`. Use authorized test accounts and fictional records. Submit an enquiry, sign in with staff OTP, find it in CRM, assign the student, and open the counsellor and student dashboards. Walk through an appointment, admission status update, document review, verified offline payment and receipt. Finish with a private Website Content draft and a dated Reports CSV. Public client photos, achievements and contact details require approval before publication.
+
+To rehearse with production artifacts, set `API_URL` as above and run `pnpm.cmd build`. Stop the development servers, then run `pnpm.cmd --filter @megas/backend start` and `pnpm.cmd --filter @megas/frontend start --hostname 127.0.0.1` in separate terminals. For an authorized production rollout, configure the approved HTTPS public origin as `FRONTEND_URL` and `SITE_URL`, authenticated SMTP, distinct managed authentication secrets, a backed-up PostgreSQL database and private persistent storage. Set `API_URL` to the private backend origin before building. Keep both processes behind the HTTPS reverse proxy and verify readiness and authenticated access through the proxy.
