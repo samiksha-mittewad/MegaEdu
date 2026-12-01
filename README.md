@@ -4,6 +4,22 @@ Production-oriented monorepo foundation for the public website, student portal, 
 
 ## Quick start
 
+### Run the full stack in Docker
+
+Start Docker Desktop or Docker Engine with Docker Compose v2.24 or later. From the repository root, create a private `.env.docker` file with distinct `SESSION_SECRET` and `STAFF_AUTH_SECRET` values of at least 32 characters. For registration, password recovery and staff OTP, add `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and optionally `BREVO_SENDER_NAME` using a verified sender.
+
+```powershell
+docker compose --profile app up --build frontend
+```
+
+This starts PostgreSQL, applies Prisma migrations in a one-shot container, then starts Express and Next.js. Open `http://localhost:3000` and check `http://localhost:4000/ready`. If port 3000, 4000 or 5432 is already occupied, stop the conflicting local service before starting this stack.
+
+For a fresh local database, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in `.env.docker`, then run `docker compose --profile app exec backend pnpm exec tsx src/bootstrap-admin.ts`. Remove the bootstrap values afterward and recreate the backend with `docker compose --profile app up -d frontend`. The script reads the values from the running container, so recreate the backend after adding them if it was already running.
+
+`docker compose --profile app down` stops the stack and preserves the PostgreSQL, document and CMS media volumes. The `app` profile uses local database credentials and loopback host ports. Netlify and Render deployments use their existing platform configuration. For a separate frontend image deployment, supply its API origin via the Docker build argument `API_URL`.
+
+### Run Next.js and Express directly
+
 Use Node.js 22.12+ or 24, pnpm 10.28.0 (see `packageManager`) and Docker Compose.
 
 1. Copy `.env.example` to `apps/backend/.env`. Generate distinct 32-character or longer random values for `SESSION_SECRET` and `STAFF_AUTH_SECRET`. Keep `DATABASE_URL` and SMTP settings aligned with Compose.

@@ -1,0 +1,11 @@
+.git
+.pnpm-store
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/.env*
+**/.private-documents
+**/.private-media
+**/*.tsbuildinfo
+**/*.log

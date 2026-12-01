@@ -3,6 +3,7 @@ node_modules
 dist
 coverage
 .env
+.env.docker
 .private-documents/
 *.log
 .DS_Store

@@ -14,4 +14,53 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
-volumes: { postgres_data: {}, minio_data: {} }
+  migrate:
+    profiles: [app]
+    image: megaedu-backend:local
+    build:
+      context: .
+      target: backend
+    environment:
+      DATABASE_URL: postgresql://megas:change-me@postgres:5432/megas_education
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["pnpm", "exec", "prisma", "migrate", "deploy"]
+  backend:
+    profiles: [app]
+    image: megaedu-backend:local
+    build:
+      context: .
+      target: backend
+    env_file:
+      - path: .env.docker
+        required: false
+    environment:
+      DATABASE_URL: postgresql://megas:change-me@postgres:5432/megas_education
+      FRONTEND_URL: http://localhost:3000
+      HOST: 0.0.0.0
+      PORT: "4000"
+      STUDENT_DOCUMENT_DIR: /app/storage/documents
+      WEBSITE_MEDIA_DIR: /app/storage/media
+    ports: ["127.0.0.1:4000:4000"]
+    volumes:
+      - student_documents:/app/storage/documents
+      - website_media:/app/storage/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/ready').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  frontend:
+    profiles: [app]
+    build:
+      context: .
+      target: frontend
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes: { postgres_data: {}, minio_data: {}, student_documents: {}, website_media: {} }

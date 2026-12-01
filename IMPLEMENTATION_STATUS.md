@@ -115,3 +115,9 @@ Staff and student dashboards now prioritize daily work from the existing records
 - The repository materials corroborate the brand and Akola location. The local database serves a published WhatsApp field whose client approval still needs confirmation. No content was published during this pass. Course-wise admissions is outside the verified report coverage. Production deployment and full production security verification remain pending.
 
 The supervised acceptance instance uses a separate local database and private storage. Three fictional accounts were provisioned through the existing bootstrap, staff onboarding and student registration flows. The demo homepage, all three authenticated dashboards, operational and finance reports, CSV export and a fictional student receipt were verified. The isolated site has no published student achievements. See [client handover](CLIENT_HANDOVER.md) for the local URLs, restart steps and demonstration sequence.
+
+## Containerized application stack
+
+The root Dockerfile builds separate Next.js and Express targets from the frozen pnpm workspace. The opt-in Compose `app` profile starts PostgreSQL, runs Prisma migrations, checks backend readiness and starts the frontend. Named volumes hold database records, student PDFs and CMS media. See the [Docker setup](README.md#run-the-full-stack-in-docker).
+
+Compose configuration validation passed. Image builds and a container startup smoke test remain unverified because the Windows Docker Desktop Linux engine was unavailable.
